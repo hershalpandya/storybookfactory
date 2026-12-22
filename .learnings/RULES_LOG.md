@@ -12,3 +12,9 @@ Record the rule, generic evidence, the test or reproduction, and where the rule 
 - Rule: declare the setting on each recurring story illustration, then render and stage the local perspective view before the dry run. Use the layout for composition and comparison artwork for identity and style.
 - Enforcement: edition preflight, Gemini dispatch and manual art reservation verify the staged page, plan and attachment.
 - Verification: the recurring-set CLI regression exercises missing, stale and correctly attached layouts without a paid call.
+
+## Private files stay out of worktrees
+
+- Rule: read and write `projects/`, `reports/` and `local-references/` at their path in the main checkout, and list ignored files before removing a worktree.
+- Implemented in: the worktree and finish phases of `.agents/skills/orchestrate/SKILL.md`.
+- Verification: reproduced the loss in a scratch repository.

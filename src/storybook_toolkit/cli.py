@@ -18,7 +18,7 @@ from .sources import (approve_adaptation, check_adaptation, compare, init, langu
 from .store import ProjectError, load, project_file
 
 # Product skills and guides copied from the checkout by export-workflow.
-EXPORTED_SKILLS = ("storybook", "storybook-image")
+EXPORTED_SKILLS = ("create-storybook", "storybook-image", "orchestrate")
 WORKFLOW_DOCS = ("PROJECT-FORMAT.md", "LANGUAGE-MODULES.md", "SCENE-ASSETS.md", "PACKAGE-QUALITY.md",
                  "BOOK-RENDERING.md", "BOOK-STANDARD.md", "WORLD-TIMELINE.md", "EDITIONS.md", "PROVIDERS.md")
 
@@ -44,7 +44,7 @@ def export_workflow(args):
     (target / "docs").mkdir()
     for guide in guides:
         shutil.copyfile(guide, target / "docs" / guide.name)
-    print(f"Exported workflow to {target}; start with skills/storybook/SKILL.md")
+    print(f"Exported workflow to {target}; start with skills/create-storybook/SKILL.md")
 
 
 def for_project(check, edition_handler, scene_handler):

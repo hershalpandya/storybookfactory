@@ -21,3 +21,6 @@ reports/
 *.pem
 *.key
 *.p12
+
+# Agent worktrees
+.claude/worktrees/

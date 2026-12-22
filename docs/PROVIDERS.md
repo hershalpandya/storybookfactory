@@ -25,6 +25,25 @@ Some subscriptions include image generation in the tool itself (for example Code
 2. Every image still goes through the journal: `storybook edition art-round` freezes a small round, `art-start` records the exact prompt and inputs before each request, `art-capture` saves the returned file, and `art-review` records the frozen checks. Assign a passing image with an `assign` revision that names the round and attempt.
 3. The subscription covers the cost, so the journal counts calls and retries but no dollars.
 
+## Cost order
+
+Start at the cheapest rung the owner accepts, and move up only when a picture has failed its review there.
+
+1. **A tool the owner already pays for** (option 2). It adds no cost per image. Google offers no free API tier for image output.
+2. **The cheapest supported model on a paid Gemini key.** Billing enabled puts a project on Tier 1, the first paid tier. Tiers change rate limits and spending caps; the model and the image size set the price. The toolkit supports `gemini-nano-banana-2.1`, which has the lowest standard price at 1K and 2K. Use 1K for reference drawings; the adapter already uses it for colouring pictures.
+3. **One targeted edit** of a picture with a local defect, before any fresh attempt. Restage the scene before trying a new composition.
+4. **A dearer model**, with the owner's yes to its price. The toolkit has no adapter for one yet, so this rung needs a toolkit change first.
+
+| Model | 1K image | 2K image | In the toolkit |
+| --- | --- | --- | --- |
+| `gemini-nano-banana-2.1` | USD 0.0336 | USD 0.0504 | yes |
+| `gemini-nano-banana-3` | USD 0.0336 | USD 0.0504 | no |
+| `gemini-3.1-flash-image` | USD 0.067 | USD 0.101 | no |
+
+These are standard output prices from [Google pricing](https://ai.google.dev/gemini-api/docs/pricing), checked 22 December 2026. Google's Batch API halves the first two and is not implemented. Keep one model for a whole book where you can, since a change of model can change the style.
+
+**Voice recordings are different.** Send a personal recording only through a paid key. Google may use free-tier content to improve its products.
+
 ## Switching
 
 To switch provider, the owner runs `provider choose` again. A failed or paused provider call never falls back to another provider automatically.

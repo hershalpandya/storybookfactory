@@ -36,7 +36,7 @@ Choose a workspace path that does not exist yet. Open the generated `projects/my
 
 Open this checkout in a coding agent and give it a starting instruction:
 
-> Follow `.agents/skills/storybook/SKILL.md` to make a French CE1 storybook from `projects/my-story/inputs/transcript.txt`. Use the project layout in the README. Ask for source and adaptation review and confirm the image provider and budget before requesting art.
+> Follow `.agents/skills/create-storybook/SKILL.md` to make a French CE1 storybook from `projects/my-story/inputs/transcript.txt`. Use the project layout in the README. Stop for my approval of the storyline, the adapted text, the catalogs, the first draft images and the final proof.
 
 For recurring settings, render and stage each page's camera view locally with `edition set-layout --stage` before submitting scene art. The [offline example](examples/pip-and-the-kite/README.md) walks through this step. For exported agent instructions and guides, run `storybook export-workflow NEW_DIRECTORY` from a checkout or a synced, unpacked source archive.
 
