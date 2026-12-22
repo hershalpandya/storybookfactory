@@ -33,6 +33,7 @@ Read [AGENTS.md](AGENTS.md) at the start. Open the applicable skill before start
 
 | When | Skill and expected output |
 | --- | --- |
+| Pick up a GitHub issue | [Pickup issue](.agents/skills/pickup-issue/SKILL.md). Agree on the decisions and delegation plan, then carry the issue through review, tests, merge and closure. |
 | Change behavior or review a test | [OpenClaw test-audit](.agents/skills/test-audit/SKILL.md). Identify the independent contract and a regression the test catches. Use the pytest commands above for proof. |
 | Diagnose a hard bug or flaky test | [Matt Pocock's diagnosing-bugs](https://github.com/mattpocock/skills/tree/main/skills/engineering/diagnosing-bugs). Use its reproduce-and-minimize steps to build a repeatable local check, then review new test coverage with test-audit. |
 | Review the module structure | [Improve codebase architecture](.agents/skills/improve-codebase-architecture/SKILL.md). Identify where a simpler interface would help callers or tests before changing a boundary. |

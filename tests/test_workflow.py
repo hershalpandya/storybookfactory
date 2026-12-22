@@ -13,6 +13,7 @@ def test_export_preserves_product_guides_and_refuses_overwrite(tmp_path):
     assert "skills/storybook/SKILL.md" in run("export-workflow", target).stdout
     for relative, source in (
         ("skills/storybook/SKILL.md", ".agents/skills/storybook/SKILL.md"),
+        ("skills/storybook/ORCHESTRATION.md", ".agents/skills/storybook/ORCHESTRATION.md"),
         ("skills/storybook-image/SKILL.md", ".agents/skills/storybook-image/SKILL.md"),
         ("agent-instructions/codex.md", "agent-instructions/codex.md"),
         ("docs/EDITIONS.md", "docs/EDITIONS.md"),
