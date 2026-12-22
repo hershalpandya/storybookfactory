@@ -11,14 +11,14 @@ import shutil
 import sys
 
 from . import __version__
-from . import art_rounds, catalog, edition, generation, legacy, provider, sources, v2_commands
+from . import art_rounds, catalog, edition, generation, legacy, private, provider, sources, v2_commands
 # Re-exported for callers of the earlier single-module CLI.
 from .sources import (approve_adaptation, check_adaptation, compare, init, language_info, project,
                       register_transcript as register, review, save, transcript, validate_adaptation)
 from .store import ProjectError, load, project_file
 
 # Product skills and guides copied from the checkout by export-workflow.
-EXPORTED_SKILLS = ("storybook", "storybook-image")
+EXPORTED_SKILLS = ("create-storybook", "storybook-image", "orchestrate")
 WORKFLOW_DOCS = ("PROJECT-FORMAT.md", "LANGUAGE-MODULES.md", "SCENE-ASSETS.md", "PACKAGE-QUALITY.md",
                  "BOOK-RENDERING.md", "BOOK-STANDARD.md", "WORLD-TIMELINE.md", "EDITIONS.md", "PROVIDERS.md")
 
@@ -44,7 +44,7 @@ def export_workflow(args):
     (target / "docs").mkdir()
     for guide in guides:
         shutil.copyfile(guide, target / "docs" / guide.name)
-    print(f"Exported workflow to {target}; start with skills/storybook/SKILL.md")
+    print(f"Exported workflow to {target}; start with skills/create-storybook/SKILL.md")
 
 
 def for_project(check, edition_handler, scene_handler):
@@ -76,6 +76,7 @@ def build_parser():
     for module in (generation, v2_commands, art_rounds):
         module.register(add)
     provider.register(sub)
+    private.register(sub)
     return parser
 
 

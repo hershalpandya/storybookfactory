@@ -15,27 +15,27 @@ The two review files say "Example reviewer". In your own book, put the name of t
 
 ## Run it
 
-From the repository root, after `uv sync --locked`. The output goes under `projects/`, which Git ignores:
+From the repository root, after `uv sync --locked`. The output goes to `trials/` in the private directory beside the checkout:
 
 ```sh
 E=examples/pip-and-the-kite
-P=projects/pip-workspace-example
-uv run --locked storybook init "$P" --workspace
-cp "$E/transcript.txt" "$E/reviewed-story.json" "$E/french.json" "$E/edition-index.json" "$E/metadata.json" "$P/inputs/"
-uv run --locked storybook register "$P/source-review" "$P/inputs/transcript.txt"
-uv run --locked storybook review "$P/source-review" "$P/inputs/reviewed-story.json"
-uv run --locked storybook approve-adaptation "$P/source-review" "$P/inputs/french.json"
+uv run --locked storybook init pip-example --workspace --trial
+P="$(uv run --locked storybook private-dir)/trials/pip-example"
+cp "$E/transcript.txt" "$E/reviewed-story.json" "$E/french.json" "$E/edition-index.json" "$E/metadata.json" "$P/inputs/drafts/"
+uv run --locked storybook register "$P/source-review" "$P/inputs/drafts/transcript.txt"
+uv run --locked storybook review "$P/source-review" "$P/inputs/drafts/reviewed-story.json"
+uv run --locked storybook approve-adaptation "$P/source-review" "$P/inputs/drafts/french.json"
 uv run --locked storybook init-catalogs "$P/source-review"
-uv run --locked storybook edition import "$P/book-edition" "$P/source-review" "$P/inputs/edition-index.json" "$P/inputs/metadata.json"
+uv run --locked storybook edition import "$P/book-edition" "$P/source-review" "$P/inputs/drafts/edition-index.json" "$P/inputs/drafts/metadata.json"
 uv run --locked storybook edition check "$P/book-edition"
 uv run --locked storybook edition build "$P/book-edition" --mode reading
 ```
 
 Open `reading.pdf` in the dated `output` path printed by the last command
-under `projects/pip-workspace-example/outputs/previews/`. The folder also
+in the trial's `outputs/previews/`. The folder also
 contains `reviewed-text.json` and `proof-report.json`. The workspace's
-`README.md` explains where the source, edition and output files live. Give
-`P` a new path to repeat the example from the start.
+`README.md` explains where the source, edition and output files live. Use a
+new trial name to repeat the example from the start.
 
 The PDF shows the cover, two story pages and the back cover, with shaped French
 text and placeholder artwork. `edition check` lists the six open art slots.
@@ -60,7 +60,7 @@ positions in each camera view before reviewing the scene for dispatch.
 
 ## Next steps toward a finished book
 
-1. **Choose an image provider:** `uv run --locked storybook provider status projects/pip-workspace-example/book-edition` explains the options (a Gemini API key, or a subscription tool such as Codex). See `docs/PROVIDERS.md`.
+1. **Choose an image provider:** `uv run --locked storybook provider status "$P/book-edition"` explains the options (a Gemini API key, or a subscription tool such as Codex). See `docs/PROVIDERS.md`.
 2. **Make the art:**
    - Generate a cast sheet and a set picture, then one illustration per page, with checks derived from the French text (`storybook edition textspec`).
    - Make batched colouring outlines.

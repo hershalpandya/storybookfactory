@@ -13,7 +13,7 @@ def test_quickstart_example_builds_a_reading_preview(tmp_path):
     workspace = tmp_path / "pip"
     source, edition = workspace / "source-review", workspace / "book-edition"
     run("init", workspace, "--workspace")
-    assert (workspace / "inputs").is_dir()
+    assert (workspace / "inputs" / "recordings").is_dir()
     assert (workspace / "outputs" / "final").is_dir()
     assert "book-edition/generation-runs/" in (workspace / "README.md").read_text(encoding="utf-8")
     assert "Choose a new" in run("init", workspace, "--workspace", ok=False).stderr

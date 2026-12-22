@@ -6,7 +6,7 @@ description: Use before and during any image provider call for a storybook — r
 <!-- Author: Hershal Pandya — https://www.linkedin.com/in/hershalpandya/ -->
 # Storybook image workflow
 
-Use the provider named in the owner's plan. For editions, use `storybook edition gemini` for Gemini or the `edition art-*` journal commands for an externally operated provider. Start with a dry run and follow `docs/EDITIONS.md`. Keep the private story, references, prompts and results in the owner's chosen local project; send images to a provider only under the owner's existing authorization.
+Use the provider named in the owner's plan. For editions, use `storybook edition gemini` for Gemini or the `edition art-*` journal commands for an externally operated provider. Start with a dry run and follow `docs/EDITIONS.md`. Keep the private story, references, prompts and results in the owner's chosen local project; send images to a provider only under the owner's existing authorization. When create-storybook runs the book, make only the images its current step has opened. Follow the cost order in `docs/PROVIDERS.md`.
 
 For a fresh edition scene, follow this order.
 

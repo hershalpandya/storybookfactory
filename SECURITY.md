@@ -4,7 +4,7 @@ Use [GitHub private vulnerability reporting](https://github.com/hershalpandya/st
 
 ## Local projects and credentials
 
-Keep private story projects outside Git: `projects/` and `reports/` are ignored. Keep private security working documents in `reports/`. GitHub Actions checks out the toolkit and excludes these directories. Keep provider keys in the supported environment or macOS Keychain. Avoid storing credentials in project manifests, logs or prompts. Treat projects received from others as untrusted input and inspect them before running the toolkit.
+Keep private story projects and security working documents outside the repository, in the directory `storybook private-dir` prints. As a safety net, Git ignores `projects/`, `reports/` and `local-references/` in the checkout, and GitHub Actions excludes them. Keep provider keys in the supported environment or macOS Keychain. Avoid storing credentials in project manifests, logs or prompts. Treat projects received from others as untrusted input and inspect them before running the toolkit.
 
 ## Dependency scanning
 
