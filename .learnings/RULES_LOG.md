@@ -13,8 +13,8 @@ Record the rule, generic evidence, the test or reproduction, and where the rule 
 - Enforcement: edition preflight, Gemini dispatch and manual art reservation verify the staged page, plan and attachment.
 - Verification: the recurring-set CLI regression exercises missing, stale and correctly attached layouts without a paid call.
 
-## Private files stay out of worktrees
+## Private files stay outside the repository
 
-- Rule: read and write `projects/`, `reports/` and `local-references/` at their path in the main checkout, and list ignored files before removing a worktree.
-- Implemented in: the worktree and finish phases of `.agents/skills/orchestrate/SKILL.md`.
+- Rule: keep books, notes and trial runs in the private directory beside the checkout, and list ignored files before removing a worktree.
+- Enforcement: `storybook init` places workspaces there and refuses a location inside a Git repository. See `src/storybook_toolkit/private.py` and `tests/test_private.py`.
 - Verification: reproduced the loss in a scratch repository.

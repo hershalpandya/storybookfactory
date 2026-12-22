@@ -32,7 +32,7 @@ Own the issue through implementation, testing, merge and closure, within any lim
 - weakening or removing a human review gate, a privacy check or a budget limit in the toolkit, unless the issue scope the user approved says so;
 - pushing a `v*` tag or publishing a release.
 
-**Private material.** Issues, PRs, commits and CI logs are public. Reproduce problems with synthetic examples such as Pip and the Kite. If an issue needs a real project, keep that evidence in the main checkout's `projects/` or `reports/` and describe only the general defect in public. For a vulnerability, follow `SECURITY.md` and keep the details out of the issue.
+**Private material.** Issues, PRs, commits and CI logs are public. Reproduce problems with synthetic examples such as Pip and the Kite. If an issue needs a real project, keep that evidence in the private directory's `reports/` and describe only the general defect in public. For a vulnerability, follow `SECURITY.md` and keep the details out of the issue.
 
 **Skills for the work:**
 

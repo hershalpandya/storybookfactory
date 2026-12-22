@@ -13,6 +13,8 @@ from pathlib import Path
 
 import pytest
 
+from storybook_toolkit.private import private_dir
+
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"uv.lock", "src/storybook_toolkit/fonts/Marelle2-Regular.ttf", "src/storybook_toolkit/fonts/LICENSE"}
 PRIVATE_DIRS = ("projects/", "reports/", "local-references/")
@@ -49,8 +51,8 @@ def public_files(root, tracked):
         yield name, "working tree", path.read_bytes()
 
 
-def private_patterns(root):
-    terms = root / "reports" / "private-terms.txt"
+def private_patterns():
+    terms = private_dir() / "reports" / "private-terms.txt"
     if not terms.is_file():
         return []
     return [line.strip() for line in terms.read_text(encoding="utf-8").splitlines()
@@ -65,7 +67,7 @@ def check_public_tree(root):
     private_paths = sorted({name for name, _, _ in tracked if name.startswith(PRIVATE_DIRS)})
     assert not private_paths, "Private directories contain tracked files:\n" + "\n".join(private_paths)
 
-    patterns = [re.compile(p) for p in GENERIC + private_patterns(root)]
+    patterns = [re.compile(p) for p in GENERIC + private_patterns()]
     found = []
     for name, location, content in public_files(root, tracked):
         try:

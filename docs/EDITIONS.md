@@ -5,20 +5,20 @@ The toolkit starts from UTF-8 transcripts. The editor reconciles their wording a
 ## Start a book
 
 ```sh
-storybook init projects/source
-storybook register projects/source transcript-a.txt
-storybook register projects/source transcript-b.txt
-storybook compare projects/source
-storybook review projects/source reconciled.json
-storybook approve-adaptation projects/source french.json
-storybook init-catalogs projects/source
-storybook import-catalog-entry projects/source projects/previous characters lead
-storybook edition import projects/edition projects/source edition-index.json metadata.json
-storybook edition check projects/edition
-storybook edition build projects/edition projects/edition/preview
+storybook init BOOK/source
+storybook register BOOK/source transcript-a.txt
+storybook register BOOK/source transcript-b.txt
+storybook compare BOOK/source
+storybook review BOOK/source reconciled.json
+storybook approve-adaptation BOOK/source french.json
+storybook init-catalogs BOOK/source
+storybook import-catalog-entry BOOK/source BOOK/previous characters lead
+storybook edition import BOOK/edition BOOK/source edition-index.json metadata.json
+storybook edition check BOOK/edition
+storybook edition build BOOK/edition BOOK/edition/preview
 ```
 
-All example project paths contain private material. The final two commands use the same frozen edition and typography as release. You can use the existing projects, source review, adaptation, root reference, catalog transfer, and asset commands without migrating them. Keep the old project available if it is the source of an import. Repeat the identical import to verify that the original revision is still present. Reimports preserve any newer active revision.
+`BOOK` stands for a directory outside any Git repository. All example project paths contain private material. The final two commands use the same frozen edition and typography as release. You can use the existing projects, source review, adaptation, root reference, catalog transfer, and asset commands without migrating them. Keep the old project available if it is the source of an import. Repeat the identical import to verify that the original revision is still present. Reimports preserve any newer active revision.
 
 The private JSON import index contains ordered `events`, `pages` and `covers`, and optionally a `world` and a Gemini `generation` policy. The layout uses the packaged shaped Marelle 2 font, or a font from `--font`. Metadata follows [book rendering](BOOK-RENDERING.md). The edition copies source, transcript, adaptation, font and image bytes into content-addressed project-local files. `edition.json` identifies the active revision and `revisions/` holds historical manifests.
 
@@ -36,14 +36,14 @@ The [offline example](../examples/pip-and-the-kite/README.md) shows how the sour
 ## Revise and review
 
 ```sh
-storybook edition revise projects/edition operations.json
-storybook scene-handoff projects/edition --page first --kind illustration
-storybook image-checklist projects/edition first illustration candidate.png
-storybook edition review projects/edition first/illustration --revision REVISION \
+storybook edition revise BOOK/edition operations.json
+storybook scene-handoff BOOK/edition --page first --kind illustration
+storybook image-checklist BOOK/edition first illustration candidate.png
+storybook edition review BOOK/edition first/illustration --revision REVISION \
   --role visual --reviewer 'Review name' --decision approved --evidence 'Observed features'
-storybook edition review projects/edition text --revision REVISION \
+storybook edition review BOOK/edition text --revision REVISION \
   --role independent-ai --reviewer 'Review name' --decision approved --evidence 'Checked wording, marks and shaped layout'
-storybook edition build projects/edition projects/edition/release --final
+storybook edition build BOOK/edition BOOK/edition/release --final
 ```
 
 A revision file contains the current `revision` digest, an `editor`, a `reason`, and ordered `operations`. Use `text` with `page`, `text` and `annotations`. Wording changes either supply new `briefs` or explain the unchanged visual meaning with `editorial_reason`. Use `root` with a root key, replacement `file` relative to the operation file, and review `evidence`. Every `file` an operation names must be a relative path that stays inside the edition directory or the operation file's own folder; absolute paths and `../` escapes are refused, so a revision file received from someone else cannot pull other files into the edition or into a provider request. Use `stage` to replace one slot brief, and `assign` with `page`, `kind`, `file`, `disposition` and `reason` after resolving an image.
@@ -199,7 +199,7 @@ and y up.
   `[x, z]` or `[x, z, y]`.
 
 ```sh
-P=projects/my-story
+P=PATH/TO/BOOK
 storybook edition set-layout "$P/book-edition" set-plans/setting.json page-id \
   "$P/book-edition/artwork-preparation/layout-page-id" --stage
 ```

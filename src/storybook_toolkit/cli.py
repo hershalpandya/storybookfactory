@@ -11,7 +11,7 @@ import shutil
 import sys
 
 from . import __version__
-from . import art_rounds, catalog, edition, generation, legacy, provider, sources, v2_commands
+from . import art_rounds, catalog, edition, generation, legacy, private, provider, sources, v2_commands
 # Re-exported for callers of the earlier single-module CLI.
 from .sources import (approve_adaptation, check_adaptation, compare, init, language_info, project,
                       register_transcript as register, review, save, transcript, validate_adaptation)
@@ -76,6 +76,7 @@ def build_parser():
     for module in (generation, v2_commands, art_rounds):
         module.register(add)
     provider.register(sub)
+    private.register(sub)
     return parser
 
 

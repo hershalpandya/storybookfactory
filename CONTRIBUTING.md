@@ -12,7 +12,7 @@ uv run --locked pytest
 
 The tests use temporary projects and simulated provider responses. You can run them after dependency setup with provider keys unset. To verify a workflow change, run the affected test module and build the [offline example](examples/pip-and-the-kite/README.md). CI tests Python 3.11 and 3.14 and scans dependencies. When changing dependencies, update `uv.lock` and verify the locked sync in the same PR.
 
-Keep agent reports, work notes and review drafts in ignored `reports/`. Keep story inputs, edition state and renders in ignored `projects/`.
+Keep private files outside the repository, in the directory `uv run --locked storybook private-dir` prints: books in `books/`, agent reports and work notes in `reports/`, and example runs in `trials/`.
 
 ## Find the right code
 
@@ -37,7 +37,7 @@ Read [AGENTS.md](AGENTS.md) at the start. Open the applicable skill before start
 | Change behavior or review a test | [OpenClaw test-audit](.agents/skills/test-audit/SKILL.md). Identify the independent contract and a regression the test catches. Use the pytest commands above for proof. |
 | Diagnose a hard bug or flaky test | [Diagnosing bugs](.agents/skills/diagnosing-bugs/SKILL.md). Use its reproduce-and-minimize steps to build a repeatable local check, then review new test coverage with test-audit. |
 | Review the module structure | [Improve codebase architecture](.agents/skills/improve-codebase-architecture/SKILL.md). Identify where a simpler interface would help callers or tests before changing a boundary. |
-| Change untrusted file handling, provider I/O or credentials | [Cloudflare security-audit](.agents/skills/security-audit/SKILL.md). Use the relevant review guidance and save audit reports under ignored `reports/`. |
+| Change untrusted file handling, provider I/O or credentials | [Cloudflare security-audit](.agents/skills/security-audit/SKILL.md). Use the relevant review guidance and save audit reports under the private directory's `reports/`. |
 | Work on a book or illustration round | [Create storybook](.agents/skills/create-storybook/SKILL.md) for source through proof and [storybook-image](.agents/skills/storybook-image/SKILL.md) for provider calls and review. |
 | Audit artwork or promote repeated lessons | [Consistency auditor](.agents/skills/consistency-auditor/SKILL.md) to log observed defects and [self-improve](.agents/skills/self-improve/SKILL.md) to turn recurring findings into guidance or tests. |
 

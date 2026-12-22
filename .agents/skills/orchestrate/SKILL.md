@@ -31,7 +31,7 @@ git worktree add -b BRANCH .claude/worktrees/NAME origin/main    # run from the 
 
 An app's own worktree tool is fine after the fetch. Confirm the start with `git merge-base --is-ancestor origin/main HEAD`. When resuming, reuse the run's worktree and bring it up to date with `origin/main`. Outside a Git checkout, such as in a workflow export, skip the worktree steps here and in cleanup.
 
-**Private files stay in the main checkout.** Git ignores `projects/`, `reports/` and `local-references/`, so a new worktree does not contain them, `git status` does not mention them, and `git worktree remove` deletes them without a warning. Read and write them at their absolute path in the main checkout, and give subagents that path. If a sandbox limits writing to the worktree, ask the user to give the session access to that folder.
+**Private files stay outside the repository**, in the directory `storybook private-dir` prints. It sits beside the main checkout and is not a Git repository, so commits and worktree cleanup never reach it. A book's files and notes go in `books/YYYY-MM-short-name/`, other notes in `reports/`, and throwaway runs in `trials/`. Give subagents absolute paths there. If a sandbox blocks writing to it, ask the user once, at Go, to give the session access to that directory.
 
 ## 3. Delegate
 
@@ -66,7 +66,7 @@ When unsure between two tiers, pick the cheaper one and escalate on failure.
 3. **Clean up.** Stop the background tasks this run started and delete its temporary files. Then, for this run's worktree, check in order:
    - `git status --short` is empty.
    - The work is on `main`: `git log origin/main..HEAD` is empty or, after a squash merge, `gh pr view --json state,headRefOid` shows `MERGED` with this worktree's `HEAD`. A run with no commits passes.
-   - `git status --short --ignored` lists only what can be rebuilt, such as `.venv/` and caches. Copy anything else, above all `projects/`, `reports/` and `local-references/`, to the main checkout without overwriting, and compare the copies before you go on.
+   - `git status --short --ignored` lists only what can be rebuilt, such as `.venv/` and caches. Removal deletes ignored files without a warning, so move anything else to its place in the private directory first, without overwriting.
 
-   Then run `git worktree remove` without `--force`, and delete the local branch. After a squash merge that needs `git branch -D`, which is safe once the merge check above has passed. Leave the main checkout's private folders as they are, and any worktree another session may be using.
+   Then run `git worktree remove` without `--force`, and delete the local branch. After a squash merge that needs `git branch -D`, which is safe once the merge check above has passed. In the private directory, delete only the `trials/` this run made. Leave any worktree another session may be using.
 4. **Report** the result, the issue and PR, which tier and model did which task with any escalations, the cost, what you cleaned up or kept, and what is outstanding.

@@ -19,28 +19,39 @@ Follow [Pip and the Kite](examples/pip-and-the-kite/README.md) to build a four-p
 
 ## Start a story
 
-Keep each story under `projects/`. Put agent reports, working documents and handoffs under `reports/`, such as `reports/my-story/`. Git ignores both directories. Create a workspace from the repository root:
-
-```sh
-uv run --locked storybook init projects/my-story --workspace
-```
-
-Choose a workspace path that does not exist yet. Open the generated `projects/my-story/README.md` for the file map. Reuse the same directory when resuming work.
+Private files live outside this repository, in a directory beside it named after the checkout, such as `../storybookfactory-private/`. It is not a Git repository, so commits and worktree cleanup never touch it. `storybook private-dir` prints its path, and `STORYBOOK_PRIVATE_DIR` changes it.
 
 | Location | What goes there |
 | --- | --- |
-| `projects/my-story/inputs/` | English UTF-8 transcripts, review drafts, edition plan and book metadata |
-| `projects/my-story/source-review/` | The source project initialized by `--workspace`, with registered transcripts, approved text and catalogs |
-| `projects/my-story/book-edition/` | The edition created by `storybook edition import`, with art, revision history and generation journals |
-| `projects/my-story/outputs/previews/` and `projects/my-story/outputs/final/` | Dated build folders containing PDFs, reviewed text and the proof report |
+| `books/YYYY-MM-short-name/` | One directory per book, with everything that belongs to it |
+| `reports/` | Notes and lessons about the toolkit that belong to no single book |
+| `trials/` | Example and test runs that can be deleted |
+
+Create a book's workspace by name:
+
+```sh
+uv run --locked storybook init 2026-12-my-story --workspace
+```
+
+The command prints the new path and refuses any location inside a Git repository. Open the generated `README.md` there for the file map. Reuse the same directory when resuming work. Back up the private directory yourself, since it has no other copy.
+
+| In the book's directory | What goes there |
+| --- | --- |
+| `progress.md` | The issue number, current step and approvals |
+| `inputs/` | Recordings, English UTF-8 transcripts, review drafts, edition plan and book metadata |
+| `source-review/` | The source project initialized by `--workspace`, with registered transcripts, approved text and catalogs |
+| `planning-edition/` | Optional edition for layouts and first drawings |
+| `book-edition/` | The edition created by `storybook edition import`, with art, revision history and generation journals |
+| `reports/` | Agent working notes and reviews for this book |
+| `outputs/previews/` and `outputs/final/` | Dated build folders containing PDFs, reviewed text and the proof report |
 
 Open this checkout in a coding agent and give it a starting instruction:
 
-> Follow `.agents/skills/create-storybook/SKILL.md` to make a French CE1 storybook from `projects/my-story/inputs/transcript.txt`. Use the project layout in the README. Stop for my approval of the storyline, the adapted text, the catalogs, the first draft images and the final proof.
+> Follow `.agents/skills/create-storybook/SKILL.md` to make a French CE1 storybook from my recording or transcript. Stop for my approval of the storyline, the adapted text, the catalogs, the first draft images and the final proof.
 
 For recurring settings, render and stage each page's camera view locally with `edition set-layout --stage` before submitting scene art. The [offline example](examples/pip-and-the-kite/README.md) walks through this step. For exported agent instructions and guides, run `storybook export-workflow NEW_DIRECTORY` from a checkout or a synced, unpacked source archive.
 
-Run `uv run --locked storybook edition build projects/my-story/book-edition --mode reading` for a preview. The command reports the new output path. Add `--final` after the artwork and layout approvals are current.
+Run `uv run --locked storybook edition build PATH/TO/BOOK/book-edition --mode reading` for a preview. The command reports the new output path. Add `--final` after the artwork and layout approvals are current.
 
 For a manual workflow, see [source preparation](docs/PROJECT-FORMAT.md), [French CE1 adaptation](docs/LANGUAGE-MODULES.md), [edition planning and commands](docs/EDITIONS.md), and [printing and proofing](docs/BOOK-RENDERING.md). The [provider guide](docs/PROVIDERS.md) covers the Gemini adapter and externally operated tools. Get the story owner's authorization before sharing private material with any provider.
 

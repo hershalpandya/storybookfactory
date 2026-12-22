@@ -1,6 +1,6 @@
 # Toolkit errors
 
-Record reusable problems in the toolkit. Keep story-specific incidents, prompts and observed images in ignored `reports/` or alongside the associated attempt in `projects/`.
+Record reusable problems in the toolkit. Keep story-specific incidents, prompts and observed images in the private directory (`storybook private-dir`).
 
 ```text
 ## YYYY-MM-DD — short title
@@ -25,5 +25,5 @@ Record reusable problems in the toolkit. Keep story-specific incidents, prompts 
 ## Removing a worktree deletes ignored story files
 
 - Observed: in a scratch repository, `git worktree remove` without `--force` deleted a file under an ignored `projects/`. `git status --short` had shown nothing.
-- Cause and correction: Git treats ignored files as disposable. Keep story files in the main checkout and check `git status --short --ignored` before removal.
+- Cause and correction: Git treats ignored files as disposable. Keep story files outside the repository and check `git status --short --ignored` before removal.
 - Status: promoted to RULES_LOG.md.

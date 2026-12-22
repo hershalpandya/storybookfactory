@@ -12,7 +12,7 @@ Goal: fewer image calls per accepted page. For scene runs the scorecard is `stor
 
 Move each lesson up only as far as its evidence supports. Higher rungs are cheaper per session and work the same in Claude, Codex and Copilot.
 
-1. **Log** — a single occurrence goes in the private `reports/learnings/ERRORS.md` (page, run id, what was seen, prompt pattern). The public `.learnings/` logs take only the generic lesson, with no story names, page text or family details.
+1. **Log** — a single occurrence goes in `reports/learnings/ERRORS.md` in the private directory (`storybook private-dir`) (page, run id, what was seen, prompt pattern). The public `.learnings/` logs take only the generic lesson, with no story names, page text or family details.
 2. **Rule** — when the same cause appears twice, or across two pages/books, write one concrete line in the relevant `.agents/skills/*/SKILL.md` or `docs/` file.
 3. **Check** — when a rule can be verified mechanically (a count, a field, a hash, a required catalog view, a checklist item), implement it in the `storybook` CLI with a test, and shorten the prose rule to a pointer. Prefer this rung: code costs no tokens to obey.
 4. **Always-on** — only rules every session needs go in `AGENTS.md`. Keep it short.

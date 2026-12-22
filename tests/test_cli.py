@@ -13,7 +13,7 @@ TOP = ["export-workflow", "init", "register", "compare", "review", "languages", 
        "check-adaptation", "init-catalogs", "check-catalogs", "profile-brief", "register-reference",
        "import-catalog-entry", "set-preflight", "review-set", "image-checklist", "review-image", "benchmark-images",
        "benchmark-start", "attempt-start", "attempt-finish", "profile-reject", "benchmark-report", "scene-handoff",
-       "register-asset", "check-assets", "layout-preflight", "check-world", "render", "edition", "provider"]
+       "register-asset", "check-assets", "layout-preflight", "check-world", "render", "edition", "provider", "private-dir"]
 EDITION = ["import", "check", "build", "revise", "review", "gemini", "gemini-probe", "gemini-quality",
            "gemini-report", "gemini-readback", "gemini-resume", "ab", "textspec", "cast-sheet", "sheets", "scorecard",
            "next", "split-sheet", "set-layout", "set-score", "art-round", "art-start", "art-capture", "art-review",

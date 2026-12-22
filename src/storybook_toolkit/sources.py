@@ -9,6 +9,7 @@ from shlex import quote
 import sys
 from tempfile import TemporaryDirectory
 
+from . import private
 from .languages import MODULES, get_module
 from .store import ProjectError, atomic_writer, load, project_file, require, write_json
 
@@ -19,21 +20,33 @@ WORKSPACE_GUIDE = """# Story project files
 
 | Path | What to look for |
 | --- | --- |
-| `inputs/` | Original transcripts, story and adaptation review files, edition plan and book metadata. |
+| `progress.md` | The issue number, the current step and the owner's approvals. |
+| `inputs/recordings/`, `inputs/transcripts/` | The original recordings and the transcripts made from them. |
+| `inputs/drafts/` | Story and adaptation review files, edition plan and book metadata. |
 | `source-review/project.json` | Source registry and current approvals. |
 | `source-review/transcripts/` | Registered transcript copies. |
 | `source-review/reviewed-story.json`, `source-review/adapted-story.json` | Saved English source and French adaptation. |
 | `source-review/*-catalog.json`, `source-review/root-assets/` | Character and prop catalogs and their reviewed references. |
+| `planning-edition/` | Optional edition for staging layouts and drawing characters before the book is imported. |
 | `book-edition/edition.json` | Current page plan and artwork assignments, created at edition import. |
 | `book-edition/content/`, `book-edition/revisions/` | Stored input and artwork files keyed by hash, plus saved copies of the edition plan. |
 | `book-edition/artwork-preparation/` | Optional local cast sheets, set layouts and other art prepared before assignment. |
 | `book-edition/edition-reviews.json`, `book-edition/generation-runs/` | Edition review decisions and provider attempts, when recorded. |
+| `reports/` | Agent working notes, reviews and handoffs for this book. |
 | `outputs/previews/`, `outputs/final/` | A dated directory per build with PDFs, reviewed text and the proof report. |
 
 Use `storybook edition check PATH/to/book-edition` to see current artwork and
 layout status. Build with `storybook edition build PATH/to/book-edition` and add
-`--final` when ready. Keep agent working notes and reports in the checkout's
-ignored `reports/` directory.
+`--final` when ready. Everything about this book stays in this directory.
+"""
+WORKSPACE_PROGRESS = """# Progress
+
+- Issue:
+- Current step:
+
+## Approvals
+
+Record who approved each stop, and when.
 """
 
 
@@ -64,8 +77,9 @@ def init_source(root):
 
 
 def init(args):
-    root = args.project
-    if getattr(args, "workspace", False):
+    workspace = getattr(args, "workspace", False)
+    root = private.location(args.project, workspace, getattr(args, "trial", False))
+    if workspace:
         example = root.parent / f"{root.name or 'story'}-new"
         occupied = (f"Choose a new story workspace directory. {root} already exists. "
                     f"For example: storybook init {quote(str(example))} --workspace")
@@ -74,11 +88,12 @@ def init(args):
         with TemporaryDirectory(dir=root.parent, prefix=".storybook-init-") as temp:
             stage = Path(temp) / "workspace"
             stage.mkdir(mode=0o700)
-            (stage / "inputs").mkdir()
-            (stage / "outputs" / "previews").mkdir(parents=True)
-            (stage / "outputs" / "final").mkdir()
+            for name in ("inputs/recordings", "inputs/transcripts", "inputs/drafts", "reports", "outputs/previews",
+                         "outputs/final"):
+                (stage / name).mkdir(parents=True)
             init_source(stage / WORKSPACE_SOURCE)
             (stage / "README.md").write_text(WORKSPACE_GUIDE, encoding="utf-8")
+            (stage / "progress.md").write_text(WORKSPACE_PROGRESS, encoding="utf-8")
             require(not (root.exists() or root.is_symlink()), occupied)
             stage.rename(root)
     else:
@@ -286,7 +301,9 @@ def register(subparsers):
     p = subparsers.add_parser("init", help="Initialize an empty project directory")
     p.add_argument("project", type=Path)
     p.add_argument("--workspace", action="store_true",
-                   help="Create a story workspace with inputs, source review and outputs")
+                   help="Create a story workspace with inputs, source review and outputs; a bare name such as "
+                        "2026-12-my-story goes to books/ in the private directory")
+    p.add_argument("--trial", action="store_true", help="With --workspace, use trials/ in the private directory")
     p.set_defaults(func=init)
     p = subparsers.add_parser("register", help="Copy an English UTF-8 transcript into a project")
     p.add_argument("project", type=Path)

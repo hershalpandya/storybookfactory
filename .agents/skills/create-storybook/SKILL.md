@@ -25,7 +25,7 @@ The order keeps the cost down: words are settled before pictures, and a few pict
 
 - **People decide at the stops.** An agent review never counts as the person's answer. An agent never sets a human review field, or signs with a person's name, on its own judgment. Two more decisions always belong to the owner: raising a budget, and resuming after a failed or paused provider call, except for an agent recovery already authorized under `docs/EDITIONS.md`.
 - **Report only what happened.** Claim a review, audio check, image call or physical proof only when it took place.
-- **Story material stays private.** Keep it in `WORKSPACE`, the absolute path of `projects/NAME` in the main checkout, and agent notes in that checkout's `reports/`. Send it to an outside service only after the owner agrees to that service, and keep subagents within the agent service they already agreed to use.
+- **Story material stays private.** Keep all of it, with agent notes in `reports/`, in `WORKSPACE`: the absolute path of the book's directory, `books/YYYY-MM-short-name/` in the directory `storybook private-dir` prints. Use the month the book began and a short name in lower-case words joined by hyphens. Send it to an outside service only after the owner agrees to that service, and keep subagents within the agent service they already agreed to use.
 - **One writer.** You run every command that changes the source project, catalogs, edition or journal. The one exception is the subagent making an image call, which records its own attempt while you leave the project alone. Other subagents write drafts and findings to separate files.
 - **Language.** Use English for the conversation, instructions and image requests.
 
@@ -52,7 +52,7 @@ Ask for whatever the request and saved files leave open:
 
 After Go, open the **tracking issue** in the checkout's GitHub repository, assign it to the user and add this skill's steps as a checklist. The repository is public, so use a neutral title such as "Create a storybook (December 2026)" and leave out the story's title, plot, names, text, art and local paths. Tick the steps as they finish. If the user cannot open issues there, or there is no repository, keep the checklist in `WORKSPACE/progress.md`.
 
-For a new book, run `storybook init WORKSPACE --workspace`, read its generated file map, and record the issue number in `WORKSPACE/progress.md`.
+For a new book, run `storybook init YYYY-MM-short-name --workspace`. It creates the workspace in the private directory and prints the path. Read the generated file map and keep to it: recordings in `inputs/recordings/`, transcripts in `inputs/transcripts/`, and drafts, index and metadata in `inputs/drafts/`. Record the issue number, the current step and each approval in `WORKSPACE/progress.md` as you go.
 
 ## 2. Storyline
 
@@ -124,7 +124,7 @@ Follow the finish phase in [Orchestrate](../orchestrate/SKILL.md#4-finish), with
 - **Cost.** Take image figures from `edition gemini-report` or `edition art-status`, and transcription from its saved output. Add calls per accepted picture.
 - **Issue.** The book is never committed, so close the issue by hand once the owner proof is recorded. Leave it open while the owner still wants the physical proof tracked.
 - **Toolkit fixes.** If the run changed code, docs or skills, take those through a separate issue and PR (pickup-issue in a checkout) with synthetic examples.
-- **Private files.** Keep all of `WORKSPACE`: recordings, transcripts, reviews, catalogs, journals, failed attempts, art, revisions and outputs. None of it is in Git, so this may be the only copy. Confirm that `edition.json`, the final PDFs and the proof report open from the main checkout before removing the worktree, then remind the owner to back up the folder.
+- **Private files.** Keep all of `WORKSPACE`: recordings, transcripts, reviews, catalogs, journals, failed attempts, art, revisions and outputs. None of it is in Git, so this may be the only copy. Check that nothing of the book is in the worktree, then remind the owner to back up the folder.
 
 ## Resume or revise
 
