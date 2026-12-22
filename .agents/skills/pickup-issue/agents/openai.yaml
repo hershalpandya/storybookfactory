@@ -1,0 +1,3 @@
+interface:
+  display_name: "Pickup Issue"
+  short_description: "Take a GitHub issue from Go through closure"
