@@ -25,7 +25,7 @@ The order keeps the cost down: words are settled before pictures, and a few pict
 
 - **People decide at the stops.** An agent review never counts as the person's answer. An agent never sets a human review field, or signs with a person's name, on its own judgment. Two more decisions always belong to the owner: raising a budget, and resuming after a failed or paused provider call, except for an agent recovery already authorized under `docs/EDITIONS.md`.
 - **Report only what happened.** Claim a review, audio check, image call or physical proof only when it took place.
-- **Story material stays private.** Keep it in `WORKSPACE`, the absolute path of `projects/NAME` in the main checkout, and agent notes in that checkout's `reports/`. Send it to an outside service only after the owner agrees to that service.
+- **Story material stays private.** Keep it in `WORKSPACE`, the absolute path of `projects/NAME` in the main checkout, and agent notes in that checkout's `reports/`. Send it to an outside service only after the owner agrees to that service, and keep subagents within the agent service they already agreed to use.
 - **One writer.** You run every command that changes the source project, catalogs, edition or journal. The one exception is the subagent making an image call, which records its own attempt while you leave the project alone. Other subagents write drafts and findings to separate files.
 - **Language.** Use English for the conversation, instructions and image requests.
 
@@ -47,7 +47,7 @@ Ask for whatever the request and saved files leave open:
 - The input: a voice recording, or one or more English UTF-8 transcripts?
 - The intended reader and the story language. `storybook languages` lists the modules. French CE1 has guidance and `test-xx` is only a test fixture. If the language has no module, say it is unsupported.
 - Who approves the storyline, and who can judge the adapted text?
-- The image provider and the largest amount to spend. Recommend from the cost order in `docs/PROVIDERS.md`: a tool the owner already pays for first, then the cheapest supported model on a paid key.
+- The image provider and the largest amount to spend. Recommend from the cost order in `docs/PROVIDERS.md`: a free tier if the provider has one for images, then a tool the owner already pays for, then the cheapest supported model on a paid key.
 - Agreement to send the recording, and the story images and prompts, to each named service.
 
 After Go, open the **tracking issue** in the checkout's GitHub repository, assign it to the user and add this skill's steps as a checklist. The repository is public, so use a neutral title such as "Create a storybook (December 2026)" and leave out the story's title, plot, names, text, art and local paths. Tick the steps as they finish. If the user cannot open issues there, or there is no repository, keep the checklist in `WORKSPACE/progress.md`.
@@ -123,7 +123,7 @@ Follow the finish phase in [Orchestrate](../orchestrate/SKILL.md#4-finish), with
 
 - **Cost.** Take image figures from `edition gemini-report` or `edition art-status`, and transcription from its saved output. Add calls per accepted picture.
 - **Issue.** The book is never committed, so close the issue by hand once the owner proof is recorded. Leave it open while the owner still wants the physical proof tracked.
-- **Toolkit fixes.** If the run changed code, docs or skills, take those through pickup-issue as a separate issue and PR with synthetic examples.
+- **Toolkit fixes.** If the run changed code, docs or skills, take those through a separate issue and PR (pickup-issue in a checkout) with synthetic examples.
 - **Private files.** Keep all of `WORKSPACE`: recordings, transcripts, reviews, catalogs, journals, failed attempts, art, revisions and outputs. None of it is in Git, so this may be the only copy. Confirm that `edition.json`, the final PDFs and the proof report open from the main checkout before removing the worktree, then remind the owner to back up the folder.
 
 ## Resume or revise

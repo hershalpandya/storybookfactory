@@ -57,7 +57,7 @@ When unsure between two tiers, pick the cheaper one and escalate on failure.
 
 ## 4. Finish
 
-1. **Log the cost.** Before the issue closes, comment on it with the approximate cost of the run:
+1. **Log the cost.** Before the issue closes, comment on it with the approximate cost of the run so far:
    - **Providers:** USD per provider and kind of call, with the number of calls and the budget. Take it from the journals and label it an estimate, since the provider's billing is authoritative. Write "none" when there were no calls.
    - **Agents:** what the app reports. Under Claude Code, `mcp__ccd_session_mgmt__get_usage` gives the percent used of the 5-hour and weekly limits, which cover the whole account, and this session's context window. Add subagent token counts, and a USD figure when the app reports one. If nothing is reported, say so.
 
@@ -68,5 +68,5 @@ When unsure between two tiers, pick the cheaper one and escalate on failure.
    - The work is on `main`: `git log origin/main..HEAD` is empty or, after a squash merge, `gh pr view --json state,headRefOid` shows `MERGED` with this worktree's `HEAD`. A run with no commits passes.
    - `git status --short --ignored` lists only what can be rebuilt, such as `.venv/` and caches. Copy anything else, above all `projects/`, `reports/` and `local-references/`, to the main checkout without overwriting, and compare the copies before you go on.
 
-   Then run `git worktree remove` without `--force` and delete the local branch. Leave the main checkout's private folders as they are, and any worktree another session may be using.
+   Then run `git worktree remove` without `--force`, and delete the local branch. After a squash merge that needs `git branch -D`, which is safe once the merge check above has passed. Leave the main checkout's private folders as they are, and any worktree another session may be using.
 4. **Report** the result, the issue and PR, which tier and model did which task with any escalations, the cost, what you cleaned up or kept, and what is outstanding.

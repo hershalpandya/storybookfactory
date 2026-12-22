@@ -40,6 +40,8 @@ def test_export_preserves_product_guides_and_refuses_overwrite(tmp_path):
         assert (target / relative).read_bytes() == (REPOSITORY / source).read_bytes()
     assert {path.name for path in (target / "skills").iterdir()} == {"create-storybook", "storybook-image", "orchestrate"}
     # The exported skills must work without the rest of the checkout.
+    text = "".join(skill.read_text(encoding="utf-8") for skill in (target / "skills").glob("*/SKILL.md"))
+    assert [guide for guide in set(re.findall(r"docs/[\w-]+\.md", text)) if not (target / guide).is_file()] == []
     assert [link for skill in (target / "skills").glob("*/SKILL.md") for link in broken_links(skill)] == []
 
     marker = target / "keep"

@@ -29,7 +29,7 @@ Some subscriptions include image generation in the tool itself (for example Code
 
 Start at the cheapest rung the owner accepts, and move up only when a picture has failed its review there.
 
-1. **A tool the owner already pays for** (option 2). It adds no cost per image. Google offers no free API tier for image output.
+1. **A tool the owner already pays for** (option 2). It adds no cost per image. Google's price list had no free tier for image output when checked on 22 December 2026. If a provider the toolkit supports adds one, start there.
 2. **The cheapest supported model on a paid Gemini key.** Billing enabled puts a project on Tier 1, the first paid tier. Tiers change rate limits and spending caps; the model and the image size set the price. The toolkit supports `gemini-nano-banana-2.1`, which has the lowest standard price at 1K and 2K. Use 1K for reference drawings; the adapter already uses it for colouring pictures.
 3. **One targeted edit** of a picture with a local defect, before any fresh attempt. Restage the scene before trying a new composition.
 4. **A dearer model**, with the owner's yes to its price. The toolkit has no adapter for one yet, so this rung needs a toolkit change first.

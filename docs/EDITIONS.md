@@ -29,6 +29,8 @@ The private JSON import index contains ordered `events`, `pages` and `covers`, a
 - Use [world declarations](WORLD-TIMELINE.md) for positions and continuity. A scene can track `transfers` with `item`, `from`, `to` and `reason` for an item declared in `initial_custody`. Transfers occur after the scene's movements and require a shared zone. Add a `required_custody` assertion when a scene depends on a delivery. Use named events and private data for locations, mechanisms and all story-specific facts.
 - To import an independently reviewed adaptation for an owner proof, provide its project-relative `adaptation` path, `adaptation_sha256` and `language_reviewer_role`. Record the source approval separately. Carry the language artifact's real `human_approved` value and review identity.
 
+References are fixed at import, and an import refuses a reference that is not registered. When a book's characters still have to be drawn, import a planning edition without those references into its own directory. Stage layouts and make the drawings there with `missing_root` definitions, store the approved drawings with `register-reference`, then import the book into a new directory. Each edition counts its own submissions.
+
 The [offline example](../examples/pip-and-the-kite/README.md) shows how the source, edition and output directories fit together.
 
 ## Revise and review
