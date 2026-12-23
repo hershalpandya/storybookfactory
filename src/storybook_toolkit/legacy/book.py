@@ -105,7 +105,7 @@ def render(args):
     out.mkdir(parents=True)
     # Preserve exact approved text, annotations, source links, and page ordering.
     (out / 'reviewed-text.json').write_text(json.dumps({'adaptation': adaptation, 'pages': [{'id': p['id'], 'passages': p['passages']} for p in plan['pages']]}, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-    render_book(out, metadata, font_path, prepared, assets, cover_art, 
+    render_book(out, metadata, font_path, prepared, assets, cover_art,
                 line_pt=typesetting(adaptation.get('language')).get('line_pt', LINE_PT))
     print(f'Rendered reading, regular, printer-safe and bound print PDFs and reviewed-text.json in {out}; visual and physical proof review remains required.')
 
