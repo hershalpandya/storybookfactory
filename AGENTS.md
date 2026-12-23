@@ -22,7 +22,7 @@ This Python toolkit turns reviewed English transcripts into illustrated French C
 
 ## Skills
 
-Edit first-party skills under `.agents/skills/`. The Claude entry point uses the same directory. `storybook export-workflow` copies the product skills (create-storybook, storybook-image and orchestrate), guides and agent entry notes into a new directory.
+Edit first-party skills under `.agents/skills/`. The Claude entry point uses the same directory. `storybook export-workflow` copies the product skills (create-storybook, storybook-image and orchestrate), guides, agent entry notes and license notices into a new directory.
 
 - For story work, read [create-storybook](.agents/skills/create-storybook/SKILL.md) first and [storybook-image](.agents/skills/storybook-image/SKILL.md) before image calls. Use [consistency-auditor](.agents/skills/consistency-auditor/SKILL.md) for artwork review and [self-improve](.agents/skills/self-improve/SKILL.md) for recurrent issues.
 - To work on a GitHub issue, use [pickup-issue](.agents/skills/pickup-issue/SKILL.md). It and create-storybook share their kickoff, worktree, delegation, cost log and cleanup in [orchestrate](.agents/skills/orchestrate/SKILL.md). Agent reviews can approve toolkit code. A person makes the story decisions listed in the create-storybook skill.

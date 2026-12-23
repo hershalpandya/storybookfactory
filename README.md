@@ -49,7 +49,7 @@ Open this checkout in a coding agent and give it a starting instruction:
 
 > Follow `.agents/skills/create-storybook/SKILL.md` to make a French CE1 storybook from my recording or transcript. Stop for my approval of the storyline, the adapted text, the catalogs, the first draft images and the final proof.
 
-For recurring settings, render and stage each page's camera view locally with `edition set-layout --stage` before submitting scene art. The [offline example](examples/pip-and-the-kite/README.md) walks through this step. For exported agent instructions and guides, run `storybook export-workflow NEW_DIRECTORY` from a checkout or a synced, unpacked source archive.
+For recurring settings, render and stage each page's camera view locally with `edition set-layout --stage` before submitting scene art. The [offline example](examples/pip-and-the-kite/README.md) walks through this step. For exported agent instructions and guides, run `storybook export-workflow NEW_DIRECTORY` from a checkout or a synced, unpacked source archive. The export includes the license and third-party notices.
 
 Run `uv run --locked storybook edition build PATH/TO/BOOK/book-edition --mode reading` for a preview. The command reports the new output path. Add `--final` after the artwork and layout approvals are current.
 
@@ -61,6 +61,10 @@ For a manual workflow, see [source preparation](docs/PROJECT-FORMAT.md), [French
 
 Use the [contributor guide](CONTRIBUTING.md) for the code map, test commands and skill workflow. Agents start with [AGENTS.md](AGENTS.md). See [SECURITY.md](SECURITY.md) for private vulnerability reporting.
 
-The toolkit uses the [MIT License](LICENSE). See the [third-party notices](THIRD-PARTY-NOTICES.md) for the bundled Marelle 2 font and vendored skills.
+The toolkit is free to use, modify and share under the [GNU General Public License v3.0 or later](LICENSE). The bundled Marelle 2 font and vendored skills have separate terms, listed in the [third-party notices](THIRD-PARTY-NOTICES.md).
+
+Versions before 0.2.0 stay available under the MIT License. The license covers the toolkit. Using the toolkit does not place your stories, pictures or PDFs under the GPL.
+
+Copyright © 2026 Hershal Pandya. This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It comes without any warranty, as the license describes.
 
 Maintained by Hershal Pandya. [Hershal Pandya on LinkedIn](https://www.linkedin.com/in/hershalpandya/)
