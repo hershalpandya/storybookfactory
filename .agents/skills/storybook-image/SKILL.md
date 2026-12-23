@@ -31,15 +31,15 @@ owner decision before dispatching with a different provider.
 
 When text names a physical contact, add a separate `visual_checks` entry and choose a camera that shows both sides of the contact. For a group, list the members in order with individual identity marks. Check the count separately from identity and shape.
 
-Inspect every attachment before a fresh call. Gemini has no request field for a reference's role, so the role text in the packet is all that tells the model what each image is for. Give each reference one job: identity, layout, style or prop. Use clean references that show the intended subject, style and condition. If an approved neighbour page is available, prefer one from a different set or camera angle. For a fresh cast, make a cast sheet and a clean set reference, then compose the exact roster needed for each page. Use `edition set-score` when measuring agreement with the planned view.
+Inspect every attachment before a fresh call. The toolkit's Gemini request has no field for a reference's role, so the role text is all that tells it what each image is for. In each role you write (layout, comparison or source image), state what to take from that image: identity, layout, style or prop, and take the layout from one image only. Use clean references that show the intended subject, style and condition. If an approved neighbour page is available, prefer one from a different set or camera angle. For a fresh cast, make a cast sheet and a clean set reference, then compose the exact roster needed for each page. Use `edition set-score` when measuring agreement with the planned view.
 
-Use a targeted edit for a local surface change. Describe the intended change and name adjacent identity marks or connected parts that must remain visible. Write the `--edit` text in this order, one change per edit:
+Use a targeted edit for a local surface change, one change per edit. The packet already adds `Change:` before the `--edit` text and a period after it, so write plain sentences without labels or a final period, in this order:
 
-1. **Change:** the element, where it is, and how it should look afterwards. Describe the wanted result ("the kite is plain red") in place of a prohibition.
-2. **Keep:** the nearby things most at risk, by name: neighbouring characters and their identity marks, props that touch the target, the background behind it.
-3. **Everything else:** ask for the rest of the picture to stay exactly the same, with its style, lighting and composition.
+1. The change: the element, where it is, and how it should look afterwards. Describe the wanted result ("the kite is plain red") in place of a prohibition.
+2. What to keep, by name: adjacent identity marks, connected parts, neighbouring characters and the background behind the target.
+3. That everything else in the picture stays exactly the same, with its style, lighting and composition.
 
-This order follows Google's published editing advice and has not been compared with other wordings here. No prompt guarantees that the rest stays put, so compare every edit with its parent by eye, side by side. Look at pale colours, eyes, expressions, hair and jewellery: the drift check misses soft colour changes and small features.
+No prompt guarantees that the rest stays put, so compare every edit with its parent by eye, side by side. Look at pale colours, eyes, expressions, hair and jewellery: the drift check can miss soft colour changes and very small features.
 
 Restage when the camera, action or connections need to change. Use the region drift check when editing an assigned page. Review line weight on colouring pages alongside their neighbours.
 
