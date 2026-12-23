@@ -27,7 +27,7 @@ The order keeps the cost down: words are settled before pictures, and a few pict
 - **Report only what happened.** Claim a review, audio check, image call or physical proof only when it took place.
 - **Story material stays private.** Keep all of it, with agent notes in `reports/`, in `WORKSPACE`: the absolute path of the book's directory, `books/YYYY-MM-short-name/` in the directory `storybook private-dir` prints. Use the month the book began and a short name in lower-case words joined by hyphens. Send it to an outside service only after the owner agrees to that service, and keep subagents within the agent service they already agreed to use.
 - **One writer.** You run every command that changes the source project, catalogs, edition or journal. The one exception is the subagent making an image call, which records its own attempt while you leave the project alone. Other subagents write drafts and findings to separate files.
-- **Keep the journal.** Follow [Journaling](../journaling/SKILL.md) from the first image call to the finish. After each review, owner correction or snag, write its line before you go on.
+- **Keep the book journal.** Follow [Journaling](../journaling/SKILL.md) from kickoff to finish. After each image call, owner correction or snag, write its line before you go on.
 - **Language.** Use English for the conversation, instructions and image requests.
 
 Resolve `docs/` paths from the checkout or workflow export root. Run the CLI as `uv run --locked storybook` from the worktree. Below, `SOURCE` is `WORKSPACE/source-review`, `PLANNING` is `WORKSPACE/planning-edition` and `EDITION` is `WORKSPACE/book-edition`.
@@ -104,7 +104,7 @@ Read the sibling `storybook-image/SKILL.md`. Make a small batch, because a wrong
 1. Open the remaining slots and raise `max_submissions` to the approved budget. Climb the cost order in `docs/PROVIDERS.md` only when the cheaper rung has failed on that picture.
 2. Follow `storybook edition next EDITION`. Before each dry run, use `edition check` and the scene handoff to inspect text fit, staging, visible contact and reference order, and record the director review.
 3. Make one call at a time. Give the subagent the slot, provider, submissions left and frozen checks. It makes that single call, captures the result and reports back. You decide on any retry.
-4. Have a fresh reviewer check each capture and return the [journal](../journaling/SKILL.md) fields. Write the journal line, then assign the picture and record its visual review. A new assignment or revision can reopen dependent reviews.
+4. Have a fresh reviewer check each capture and return the [book journal](../journaling/SKILL.md) fields. Write the line, then assign the picture and record its visual review. A new assignment or revision can reopen dependent reviews.
 5. Sweep the finished pages for consistency. In a checkout, use `consistency-auditor`.
 
 Ask the owner before the budget runs out, with the open slots and the amount needed. Done when `edition check` lists no open art slot.
@@ -123,13 +123,13 @@ Read `docs/BOOK-RENDERING.md` and `docs/BOOK-STANDARD.md`.
 Follow the finish phase in [Orchestrate](../orchestrate/SKILL.md#4-finish), with these additions:
 
 - **Cost.** Take image figures from `edition gemini-report` or `edition art-status`, and transcription from its saved output. Add calls per accepted picture.
-- **Journal.** Write the summary in [Journaling](../journaling/SKILL.md#at-the-end-of-the-book) and show the owner what it suggests improving.
+- **Book journal.** Write the summary in [Journaling](../journaling/SKILL.md#at-the-end-of-the-book) and show the owner what it suggests improving.
 - **Issue.** The book is never committed, so close the issue by hand once the owner proof is recorded. Leave it open while the owner still wants the physical proof tracked.
 - **Toolkit fixes.** If the run changed code, docs or skills, take those through a separate issue and PR (pickup-issue in a checkout) with synthetic examples.
 - **Private files.** Keep all of `WORKSPACE`: recordings, transcripts, reviews, catalogs, journals, failed attempts, art, revisions and outputs. None of it is in Git, so this may be the only copy. Check that nothing of the book is in the worktree, then remind the owner to back up the folder.
 
 ## Resume or revise
 
-Read `WORKSPACE/progress.md`, the source review, `edition.json`, inventory, journals, current revision and output proof before new work. Run `check-adaptation` and `edition check`, and revisit the dependencies the change report names. Continue at the first step whose stop has no recorded approval. A change to approved work reopens its stop and the later ones that depend on it. Each build writes to a fresh folder, so keep the existing outputs.
+Read `WORKSPACE/progress.md`, the book journal, the source review, `edition.json`, inventory, journals, current revision and output proof before new work. Run `check-adaptation` and `edition check`, and revisit the dependencies the change report names. Continue at the first step whose stop has no recorded approval. A change to approved work reopens its stop and the later ones that depend on it. Each build writes to a fresh folder, so keep the existing outputs.
 
 For an older `scenes.json` project, use the scene-plan commands in `docs/SCENE-ASSETS.md` and `docs/BOOK-RENDERING.md`, or import it into an edition using `docs/EDITIONS.md`.
