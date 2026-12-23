@@ -37,7 +37,7 @@ artwork encoding path.
 }
 ```
 
-- Every box starts with left, top and width, as fractions of the page. Height follows from the picture or the text. Art paths are relative to the plan and must stay in its directory.
+- Every box starts with left, top and width, as fractions of the page. Height follows from the picture or the text. Art paths are relative to the plan and must stay in its directory. Transparent parts of a PNG count as white paper. A drawing may run past the page edge and is cut there; one wholly off the page is refused.
 - Give each page a `text`, or name a `text_file` whose `pages` list has one `text` per page in order.
 - `heal` copies clean paper over a scribble, such as a signature the image model invented: `box` is left, top, right and bottom in the picture, and `from` is how far away the clean paper lies. `fade` dissolves the drawing into white between two places across its width. `extras` adds small drawings.
 - `text_over_drawing` in the report lists each line that touches the drawing. Move the text box, narrow it or lower the size until the list is empty. Ask for the white space when you request the drawing; the image model leaves it only when told where.

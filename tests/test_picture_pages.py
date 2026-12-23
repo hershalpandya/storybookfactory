@@ -126,3 +126,39 @@ def test_height_lineup_scales_each_figure_to_its_real_height(tmp_path):
     blank = tmp_path / "blank.png"
     Image.new("RGB", (50, 50), "white").save(blank)
     assert "no figure" in run("height-lineup", tmp_path / "x.png", "--figure", blank, "1", ok=False).stderr
+    assert "pixels-per-metre" in run("height-lineup", tmp_path / "x.png", "--figure", blank, "1",
+                                     "--pixels-per-metre", "0", ok=False).stderr
+
+
+def test_transparent_paper_becomes_page_white(tmp_path):
+    image = Image.new("RGBA", (900, 640), (0, 0, 0, 0))
+    ImageDraw.Draw(image).rectangle((500, 100, 850, 600), fill=(60, 120, 90, 255))
+    plan = kite_plan(tmp_path, 1)
+    image.save(tmp_path / "kite.png")
+    sheets, overlaps = picture_pages.compose(plan, tmp_path, render.FONT)
+    assert overlaps == []
+    assert sheets[1].getpixel((40, 1200)) == (255, 255, 255)
+    run("height-lineup", tmp_path / "line.png", "--figure", tmp_path / "kite.png", "1")
+    with Image.open(tmp_path / "line.png") as sheet:
+        assert abs(sheet.height - 2 * 90 - 720) <= 1
+
+
+@pytest.mark.parametrize("where, change, message", [
+    ("page", {"heal": "abc"}, "Page 1 heal must be a list"),
+    ("page", {"heal": [5]}, "Page 1 heal must be a list"),
+    ("page", {"fade": 5}, "fade needs 2 numbers"),
+    ("page", {"extras": ["kite.png"]}, "Page 1 extras must be a list"),
+    ("page", {"extras": 5}, "Page 1 extras must be a list"),
+    ("page", {"art_box": [0, 0, 1e-6]}, "width"),
+    ("page", {"art_box": [1.5, 0, 0.5]}, "off the page"),
+    ("plan", {"cover": "x"}, "cover needs art"),
+    ("plan", {"back": {"art_box": [0, 0, 1]}}, "back needs art"),
+    ("plan", {"series": 5}, "series must be text"),
+    ("plan", {"end_text": 5}, "end_text must be text"),
+])
+def test_a_malformed_plan_names_the_field(tmp_path, where, change, message):
+    plan = kite_plan(tmp_path, 1, **(change if where == "page" else {}))
+    if where == "plan":
+        plan.update(change)
+    result = run("picture-book", write(tmp_path / "plan.json", plan), tmp_path / "out", ok=False)
+    assert message in result.stderr and not (tmp_path / "out").exists()

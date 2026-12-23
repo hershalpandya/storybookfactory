@@ -11,10 +11,12 @@ from base64 import b64encode
 from datetime import datetime, timezone
 from http.client import HTTPException, IncompleteRead
 import json
+import math
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener
 
+from .private import outside_git
 from .providers.gemini_http import NoRedirect, credential, error_detail
 from .store import ProjectError, emit, load, require, serialized, sha256, write_json
 
@@ -65,6 +67,15 @@ def request_body(audio, mime, model, service_tier):
 def cost(model, input_tokens, output_tokens):
     price_in, price_out = PRICES[model]
     return (input_tokens * price_in + output_tokens * price_out) / 1_000_000
+
+
+def spent(model, usage, service_tier):
+    """USD for one answer, or None when Google's token counts cannot be read."""
+    counts = [usage.get(key, 0) for key in ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount")
+              ] if isinstance(usage, dict) and usage else [None]
+    if not all(type(count) is int and count >= 0 for count in counts):
+        return None
+    return round(cost(model, counts[0], counts[1] + counts[2]) / (2 if service_tier == "flex" else 1), 5)
 
 
 class Unreadable(ProjectError):
@@ -138,6 +149,8 @@ def hear(audio, mime, model, key, directory, digest):
         try:
             payload = post(model, request_body(audio, mime, model, service_tier), key)
         except HTTPError as exc:
+            if exc.code == 504:  # the work may have been done and charged before the gateway gave up
+                raise ProjectError(f"{model}: HTTP 504; check billing before using --retry") from exc
             mark(directory, digest, model)  # Google refused the request: nothing was bought
             if exc.code == 503 and service_tier == "flex":
                 continue
@@ -148,10 +161,7 @@ def hear(audio, mime, model, key, directory, digest):
                                + (f"; the received part is saved as {where.name}" if where else "")) from None
         except (OSError, HTTPException) as exc:  # URLError, timeouts and dropped connections
             raise ProjectError(f"{model}: {type(exc).__name__}; check billing before using --retry") from None
-        usage = payload.get("usageMetadata", {})
-        spent = cost(model, usage.get("promptTokenCount", 0),
-                     usage.get("candidatesTokenCount", 0) + usage.get("thoughtsTokenCount", 0))
-        return payload, service_tier, spent / 2 if service_tier == "flex" else spent
+        return payload, service_tier
     raise ProjectError(f"{model}: no capacity")
 
 
@@ -161,6 +171,7 @@ def text_lines(segments):
 
 def check_budget(size, todo, limit):
     """Refuse before any file is made or call is paid; the reserve is priced at Standard."""
+    require(limit is None or (math.isfinite(limit) and limit > 0), "--max-budget-usd must be an amount above 0")
     reserve_in = size / SLOWEST_BYTES_PER_SECOND * AUDIO_TOKENS_PER_SECOND + 1_000
     reserve = sum(cost(m, reserve_in, MAX_OUTPUT_TOKENS) for m in todo)
     if todo:
@@ -197,15 +208,17 @@ def run(args):
         key = credential()
         require(key, "No Gemini key found; see docs/PROVIDERS.md")
     for model in todo:
-        payload, service_tier, spent = hear(audio, mime, model, key, args.project, digest)
+        payload, service_tier = hear(audio, mime, model, key, args.project, digest)
         record = {"heard_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                  "service_tier": service_tier, "estimated_usd": round(spent, 5)}
+                  "service_tier": service_tier,
+                  "estimated_usd": spent(model, payload.get("usageMetadata"), service_tier)}
         # Keep an unusable answer too: it was paid for, and it shows why there is no transcript.
         try:
             record["segments"] = parse(payload)
-        except (ProjectError, ValueError) as exc:
+        except Exception as exc:  # whatever its shape, an answer that was paid for is saved before the run stops
+            reason = exc if isinstance(exc, ProjectError) else "No usable transcript in the answer"
             where = keep(args.project, digest, model, json.dumps({**record, "payload": payload}).encode(), ".json")
-            raise ProjectError(f"{model}: {exc}; the answer is saved as {where.name}; "
+            raise ProjectError(f"{model}: {reason}; the answer is saved as {where.name}; "
                                "check billing before using --retry") from exc
         hearings[model] = record
         write_json(saved_path, saved)
@@ -222,6 +235,7 @@ def run(args):
 
 def transcribe(args):
     _, size = recording(args)
+    outside_git(args.project)
     require(not args.project.exists() or args.project.is_dir(), f"{args.project} is not a directory")
     if not args.project.exists():
         check_budget(size, list(PRICES), args.max_budget_usd)

@@ -199,3 +199,50 @@ def test_existing_hearings_file_is_reused(recording, calls, tmp_path):
            "segments": [{"start": "00:00", "speaker": "Narrator", "language": "en", "text": "Pip had a kite."}]}
     (out / "hearings.json").write_text(json.dumps({digest: {m: old for m in transcribe.PRICES}}))
     assert run(recording, out) == 0 and calls == []
+
+
+@pytest.mark.parametrize("payload", [
+    {"candidates": ["x"]},
+    {"candidates": [{"finishReason": "STOP", "content": None}]},
+    {"candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": 5}]}}]},
+    {"candidates": 5, "usageMetadata": None},
+])
+def test_an_answer_of_unexpected_shape_is_saved(recording, monkeypatch, tmp_path, payload):
+    monkeypatch.setattr(transcribe, "post", lambda *_: payload)
+    out = tmp_path / "out"
+    assert run(recording, out) == 1
+    saved, = out.glob("unusable-*.json")
+    assert json.loads(saved.read_text())["payload"] == payload
+    assert json.loads((out / "attempts.json").read_text())
+
+
+@pytest.mark.parametrize("usage", [None, {"promptTokenCount": "1000"}])
+def test_a_good_transcript_survives_unreadable_usage(recording, monkeypatch, tmp_path, usage):
+    monkeypatch.setattr(transcribe, "post", lambda *_: {**answer("Pip had a kite."), "usageMetadata": usage})
+    out = tmp_path / "out"
+    assert run(recording, out) == 0
+    hearings = next(iter(json.loads((out / "hearings.json").read_text()).values()))
+    assert all(h["segments"] and h["estimated_usd"] is None for h in hearings.values())
+
+
+@pytest.mark.parametrize("budget", ["inf", "nan", "0"])
+def test_a_budget_must_be_a_real_amount(recording, calls, tmp_path, budget):
+    assert main(["transcribe", str(recording), str(tmp_path / "out"), "--max-budget-usd", budget]) == 1
+    assert calls == [] and not (tmp_path / "out").exists()
+
+
+def test_transcripts_stay_outside_git(recording, calls, tmp_path, capsys):
+    (tmp_path / "repo" / ".git").mkdir(parents=True)
+    assert run(recording, tmp_path / "repo" / "out") == 1
+    assert "inside the Git repository" in capsys.readouterr().err
+    assert calls == [] and not (tmp_path / "repo" / "out").exists()
+
+
+def test_a_gateway_timeout_may_have_been_paid(recording, monkeypatch, tmp_path):
+    def post(*_):
+        raise HTTPError("https://example.test", 504, "timeout", {}, BytesIO(b"{}"))
+
+    monkeypatch.setattr(transcribe, "post", post)
+    out = tmp_path / "out"
+    assert run(recording, out) == 1
+    assert json.loads((out / "attempts.json").read_text())
