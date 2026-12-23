@@ -7,7 +7,7 @@ import re
 from support import run
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-FIRST_PARTY = ("create-storybook", "storybook-image", "journaling", "orchestrate", "pickup-issue", "consistency-auditor",
+FIRST_PARTY = ("create-storybook", "french-cp-text", "storybook-image", "journaling", "orchestrate", "pickup-issue", "consistency-auditor",
                "self-improve")
 
 
@@ -41,7 +41,7 @@ def test_export_preserves_product_guides_and_refuses_overwrite(tmp_path):
         ("THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md"),
     ):
         assert (target / relative).read_bytes() == (REPOSITORY / source).read_bytes()
-    assert {path.name for path in (target / "skills").iterdir()} == {"create-storybook", "storybook-image", "journaling",
+    assert {path.name for path in (target / "skills").iterdir()} == {"create-storybook", "french-cp-text", "storybook-image", "journaling",
                                                                       "orchestrate"}
     # The exported skills must work without the rest of the checkout.
     text = "".join(skill.read_text(encoding="utf-8") for skill in (target / "skills").glob("*/SKILL.md"))

@@ -9,8 +9,8 @@ from shlex import quote
 import sys
 from tempfile import TemporaryDirectory
 
-from . import french, private
-from .languages import MODULES, get_module
+from . import french, french_cp, private
+from .languages import MODULES, get_module, mark_error
 from .store import ProjectError, atomic_writer, load, project_file, require, write_json
 
 
@@ -199,7 +199,7 @@ def language_info(args):
         print(json.dumps(get_module(args.language), ensure_ascii=False, indent=2))
 
 
-TEXT_CHECKS = {"fr-CE1": french.findings}
+TEXT_CHECKS = {"fr-CE1": lambda passage: french.findings(passage["text"]), "fr-CP": french_cp.findings}
 
 
 def check_language(args):
@@ -218,9 +218,12 @@ def check_language(args):
         raise ProjectError("The draft needs a passages or pages array with text")
     errors = 0
     for number, passage in enumerate(passages, 1):
-        for error, column, message in check(passage["text"]):
-            errors += error
-            print(f"{number}:{column}: {'error' if error else 'review'}: {message}")
+        try:
+            for error, column, message in check(passage):
+                errors += error
+                print(f"{number}:{column}: {'error' if error else 'review'}: {message}")
+        except ProjectError as exc:
+            raise ProjectError(f"Passage {number}: {exc}") from exc
     if errors:
         raise ProjectError(f"{errors} typography error(s) to correct")
     print("Typography is clean. Grammar, meaning and pronunciation still need a competent reader.")
@@ -279,17 +282,10 @@ def validate_adaptation(story, source, source_story):
         annotations = passage.get("annotations")
         if not isinstance(annotations, list):
             raise ProjectError("Each passage requires an annotations array, even when empty")
+        problem = mark_error(passage["text"], annotations, module["annotation_kinds"])
+        if problem:
+            raise ProjectError(problem)
         for mark in annotations:
-            if not isinstance(mark, dict) or mark.get("kind") not in module["annotation_kinds"]:
-                raise ProjectError("Annotation kind is not supported by the selected language module")
-            start, end = mark.get("start"), mark.get("end")
-            text = passage["text"]
-            if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text) or mark.get("text") != text[start:end]:
-                raise ProjectError("Annotation span and text must match the passage")
-            if mark["kind"] == "liaison":
-                target = mark.get("target")
-                if type(target) is not int or not end <= target < len(text) or not text[end:target].isspace() or not text[target].isalpha():
-                    raise ProjectError("Liaison target must point to the next word after whitespace")
             if mark.get("context_reviewed") is not True or not isinstance(mark.get("note"), str) or not mark["note"].strip():
                 raise ProjectError("Every annotation requires context review and a note")
 

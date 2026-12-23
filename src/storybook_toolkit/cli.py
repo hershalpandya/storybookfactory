@@ -19,7 +19,7 @@ from .sources import (approve_adaptation, check_adaptation, compare, init, langu
 from .store import ProjectError, load, project_file
 
 # Product skills and guides copied from the checkout by export-workflow.
-EXPORTED_SKILLS = ("create-storybook", "storybook-image", "journaling", "orchestrate")
+EXPORTED_SKILLS = ("create-storybook", "french-cp-text", "storybook-image", "journaling", "orchestrate")
 WORKFLOW_DOCS = ("PROJECT-FORMAT.md", "LANGUAGE-MODULES.md", "SCENE-ASSETS.md", "PACKAGE-QUALITY.md",
                  "BOOK-RENDERING.md", "BOOK-STANDARD.md", "WORLD-TIMELINE.md", "EDITIONS.md", "PROVIDERS.md",
                  "TRANSCRIBING.md", "FRENCH-REVIEW.md")

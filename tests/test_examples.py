@@ -35,3 +35,10 @@ def test_quickstart_example_builds_a_reading_preview(tmp_path):
     assert build["build"] == "preview" and build["open_slots"] == 6
     pdf = output / "reading.pdf"
     assert pdf.read_bytes().startswith(b"%PDF") and pdf.read_bytes().count(b"/Type /Page") >= 4
+
+
+def test_cp_example_splits_and_checks_without_findings(tmp_path):
+    drafts = tmp_path / "cp"
+    run("book-text", EXAMPLE / "book-cp.txt", drafts, "--language", "fr-CP")
+    # A typography error fails the command; limits and mark problems are listed as review lines.
+    assert "review:" not in run("check-language", "fr-CP", drafts / "adapted.json").stdout
