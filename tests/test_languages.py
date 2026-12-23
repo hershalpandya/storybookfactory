@@ -114,3 +114,36 @@ def test_validate_adaptation_coverage_and_order(passages, error):
             validate_adaptation(story, source, source_story)
     else:
         validate_adaptation(story, source, source_story)
+
+
+CLEAN = "« Où est-il\u00a0? » dit Léa. À 10:30, c’est l’heure\u00a0!".replace("« ", "«\u00a0").replace(" »", "\u00a0»")
+
+
+@pytest.mark.parametrize("text,message", [
+    ("Viens !", "use U+00A0 before !"),
+    ("Viens\u202f!", "no narrow no-break space"),
+    ("Il dit : viens.", "use U+00A0 before :"),
+    ("« Viens\u00a0»", "use U+00A0 after «"),
+    ("C'est lui.", "U+2019"),
+    ("Il dit \u201cviens\u201d.", "instead of \u201c"),
+])
+def test_check_language_reports_typography_errors(tmp_path, text, message):
+    draft = tmp_path / "draft.json"
+    draft.write_text(json.dumps({"pages": [{"text": CLEAN}, {"text": text, "notes": "it's not story text"}]}))
+    result = run("check-language", "fr-CE1", draft, ok=False)
+    assert message in result.stdout
+    assert all(line.startswith("2:") for line in result.stdout.splitlines())
+
+
+def test_check_language_lists_words_without_failing(tmp_path):
+    draft = tmp_path / "draft.json"
+    draft.write_text(json.dumps({"passages": [{"text": "La lumière disparaît après le dîner. Il est sûr."}]}))
+    output = run("check-language", "fr-CE1", draft).stdout
+    assert "1:12: review: disparaît" in output and "souper" in output and "sûr" not in output
+
+
+def test_check_language_refuses_unsupported_language_and_shape(tmp_path):
+    draft = tmp_path / "draft.json"
+    draft.write_text('{"pages": []}')
+    assert "No text checks" in run("check-language", "test-xx", draft, ok=False).stderr
+    assert "passages or pages" in run("check-language", "fr-CE1", draft, ok=False).stderr

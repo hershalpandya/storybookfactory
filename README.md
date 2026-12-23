@@ -2,7 +2,7 @@
 
 <img src="assets/storybook-factory-logo.png" alt="Storybook Factory logo with a paper bird rising from a speech bubble" width="600">
 
-Storybook Factory is a Python toolkit for turning English transcripts into illustrated French CE1 storybooks. It tracks source and adaptation reviews, recurring characters and sets, illustration attempts, and reading and print PDFs.
+Storybook Factory is a Python toolkit for turning English transcripts into illustrated French CE1 storybooks. It tracks source and adaptation reviews, recurring characters and sets, illustration attempts, and reading and print PDFs. `storybook transcribe` can draft transcripts from a private recording with Gemini; see [Transcribing](docs/TRANSCRIBING.md).
 
 ## Run the offline example
 
