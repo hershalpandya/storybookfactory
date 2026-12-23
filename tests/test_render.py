@@ -124,3 +124,55 @@ def test_typeset_separates_blocks_and_stops_before_the_text_limit():
     many = [('long', [('Mot.', [])] * 12)]
     with pytest.raises(ProjectError, match='^Page long: text overflow'):
         render.typeset(many, render.FONT, overflow='Page {page}: text overflow ({height} pt)')
+
+
+def syllable_marks(text, *places):
+    return [{'kind': 'syllable', 'start': a, 'end': b, 'text': text[a:b]} for a, b in places]
+
+
+def ink_runs(img):
+    """The solid ink colours of a line image, left to right, with repeats merged."""
+    runs = []
+    for x in range(img.width):
+        found = {p[:3] for p in (img.getpixel((x, y)) for y in range(img.height)) if p[3] == 255}
+        assert len(found) <= 1 or not runs, found
+        for colour in found:
+            if runs[-1:] != [colour]:
+                runs.append(colour)
+    return runs
+
+
+def test_syllable_colours_alternate_through_the_block_across_words_and_lines():
+    text = 'pa papa\nla'
+    marks = syllable_marks(text, (0, 2), (3, 5), (5, 7), (8, 10))[::-1]
+    blue, red = render.SYLLABLE_COLOURS
+    ((lines, height, _),) = render.typeset([('one', [(text, marks)])], render.FONT, size=22, line_pt=40)
+    assert height == 2 * 40 + render.GAP_PT  # the newline keeps its paragraph gap
+    for safe in (0, 1):
+        assert [ink_runs(line[safe]) for line in lines if line] == [[blue, red, blue], [red]]
+
+
+def test_silent_letters_stay_grey_over_a_syllable_and_punctuation_stays_dark():
+    text = 'lune.'
+    marks = [{'kind': 'silent', 'start': 3, 'end': 4}, *syllable_marks(text, (0, 2), (2, 4))]
+    blue, red = render.SYLLABLE_COLOURS
+    image = render._line_image(text, marks, 0, len(text), render._font(render.FONT, 22))
+    assert ink_runs(image) == [blue, red, (145,) * 3, (48, 45, 54)]
+
+
+def test_liaison_arc_and_grey_reach_across_a_silent_h():
+    text = 'les hommes'
+    silent, arc = {'kind': 'silent', 'start': 4, 'end': 5}, {'kind': 'liaison', 'start': 2, 'end': 3, 'target': 4}
+    marks = syllable_marks(text, (0, 3), (4, 7), (7, 10))
+    font = render._font(render.FONT, 22)
+    image = render._line_image(text, [*marks, arc, silent], 0, len(text), font)
+    assert image.tobytes() == render._line_image(text, [*marks, silent, arc], 0, len(text), font).tobytes()
+    # The h starts its strokes before its own width; none of them may keep the syllable colour.
+    line = render._line_image('haut', [{**silent, 'start': 0, 'end': 1}, *syllable_marks('haut', (0, 4))], 0, 4, font)
+    assert ink_runs(line)[0] == (145,) * 3
+
+
+def test_syllable_colours_continue_into_the_next_passage_of_a_page():
+    blocks = [(text, syllable_marks(text, (0, 2))) for text in ('la', 'pa')]
+    ((lines, _, _),) = render.typeset([('one', blocks)], render.FONT)
+    assert [ink_runs(line[0]) for line in lines if line] == [[colour] for colour in render.SYLLABLE_COLOURS]

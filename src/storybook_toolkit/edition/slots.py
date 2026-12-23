@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from .. import catalog, render, world
 from ..consistency import colouring_metrics
+from ..languages import MODULES, mark_error
 from ..textspec import project_lexicon, slot_findings
 from ..store import ProjectError, fingerprint, identifier, load, prose, require, sha256, strings, write_json
 from .manifest import DISPOSITIONS, KINDS, MANIFEST, ROLES, checked_path, load_edition, page_by_id, pages
@@ -67,7 +68,7 @@ def compile_edition(root, edition):
                 f"{page['id']}: incorrect art slots")
         if not role:
             require(prose(page["text"]) and page["events"], f"{page['id']}: missing text or events")
-            validate_marks(page["text"], page["annotations"])
+            validate_marks(page["text"], page["annotations"], edition["adaptation"].get("language"))
         for kind, item in page["art"].items():
             require(item["disposition"] in DISPOSITIONS and prose(item["reason"]),
                     f"{page['id']}/{kind}: missing disposition or reason")
@@ -112,16 +113,12 @@ def compile_edition(root, edition):
     return packets
 
 
-def validate_marks(text, marks):
+def validate_marks(text, marks, language=None):
     require(isinstance(marks, list), "Annotations must be an array")
-    for mark in marks:
-        start, end = mark["start"], mark["end"]
-        require(type(start) is int and type(end) is int and 0 <= start < end <= len(text)
-                and text[start:end] == mark["text"] and mark["kind"] in ("silent", "liaison"),
-                "Annotation offsets do not match the text")
-        if mark["kind"] == "liaison":
-            require(type(mark["target"]) is int and end <= mark["target"] < len(text)
-                    and text[mark["target"]].isalpha(), "Invalid liaison target")
+    # Editions in a language without listed kinds keep the two marks every edition has accepted.
+    kinds = MODULES.get(language, {}).get("annotation_kinds") or ("silent", "liaison")
+    error = mark_error(text, marks, kinds, spaced=False)
+    require(not error, error)
 
 
 def layout(root, edition):
@@ -132,7 +129,9 @@ def layout(root, edition):
     report = {}
     render.check_titles(edition["metadata"], font_path)
     typeset = render.typeset([(page["id"], [(page["text"], page["annotations"])]) for page in edition["pages"]],
-                             font_path, keep_french_punctuation=settings.get("keep_french_punctuation", False))
+                             font_path, size=settings.get("text_size", render.TEXT_SIZE),
+                             line_pt=settings.get("line_pt", render.LINE_PT),
+                             keep_french_punctuation=settings.get("keep_french_punctuation", False))
     for page, (lines, height, spans) in zip(edition["pages"], typeset):
         prepared.append((page, lines, height))
         report[page["id"]] = {"spans": spans[0], "reading": render.artwork_boxes(height),

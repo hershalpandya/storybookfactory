@@ -4,6 +4,7 @@
 from copy import deepcopy
 
 from .. import render
+from ..languages import typesetting
 from ..legacy import export_for_edition
 from ..sources import project
 from ..store import emit, fingerprint, load, prose, require, serialized, sha256
@@ -75,6 +76,8 @@ def write_import(root, font, source, reviewed, adapted, config, source_review, a
                 "page_size": "A4 landscape", "typography": "marelle-shaped-v1"}
     if font:
         settings["font"] = blob(root, font)
+    # Empty for languages without their own settings, so those imports keep their fingerprint.
+    settings.update(typesetting(adaptation["language"]))
     draft = {
         "format_version": 1, "parent": None,
         "source": {"review": blob(root, reviewed), "reviewer": source_review["reviewer"],

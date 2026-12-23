@@ -41,6 +41,7 @@ Read [AGENTS.md](AGENTS.md) at the start. Open the applicable skill before start
 | Change untrusted file handling, provider I/O or credentials | [Cloudflare security-audit](.agents/skills/security-audit/SKILL.md). Use the relevant review guidance and save audit reports under the private directory's `reports/`. |
 | Work on a book or illustration round | [Create storybook](.agents/skills/create-storybook/SKILL.md) for source through proof and [storybook-image](.agents/skills/storybook-image/SKILL.md) for provider calls and review. |
 | Record what worked and failed while making a book | [Journaling](.agents/skills/journaling/SKILL.md). Write one line per image call, owner correction and snag in the private directory, then summarize what to improve. |
+| Write or mark French for a CP reader | [French CP text](.agents/skills/french-cp-text/SKILL.md). Decodable text with syllables, silent letters and liaisons marked for a person to approve. |
 | Audit artwork or promote repeated lessons | [Consistency auditor](.agents/skills/consistency-auditor/SKILL.md) to log observed defects and [self-improve](.agents/skills/self-improve/SKILL.md) to turn recurring findings into guidance or tests. |
 
 The pickup-issue and create-storybook skills share their start, delegation and finish in [orchestrate](.agents/skills/orchestrate/SKILL.md).

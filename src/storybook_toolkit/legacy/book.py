@@ -6,8 +6,9 @@ from io import StringIO
 import json
 from pathlib import Path
 
-from ..render import (COVER_BOXES, FONT, artwork_boxes, book_metadata, check_titles, render_book,
-                      typeset)
+from ..languages import typesetting
+from ..render import (COVER_BOXES, FONT, LINE_PT, TEXT_SIZE, artwork_boxes, book_metadata, check_titles,
+                      render_book, typeset)
 from ..store import ProjectError, emit, fingerprint, load, project_command, require, sha256, write_json
 from . import scenes
 
@@ -16,7 +17,10 @@ def prepare_text(root, plan, font_path):
     adaptation = load(root / 'adapted-story.json')
     blocks = [(page['id'], [(adaptation['passages'][i]['text'], adaptation['passages'][i]['annotations'])
                             for i in page['passages']]) for page in plan['pages']]
-    typeset_pages = typeset(blocks, font_path,
+    settings = typesetting(adaptation.get('language'))
+    typeset_pages = typeset(blocks, font_path, size=settings.get('text_size', TEXT_SIZE),
+                            line_pt=settings.get('line_pt', LINE_PT),
+                            keep_french_punctuation=settings.get('keep_french_punctuation', False),
                             overflow="Page {page}: text overflow ({height} pt; maximum under {limit} pt)")
     prepared = [(page, lines, height) for page, (lines, height, _) in zip(plan['pages'], typeset_pages)]
     return adaptation, prepared
@@ -101,7 +105,8 @@ def render(args):
     out.mkdir(parents=True)
     # Preserve exact approved text, annotations, source links, and page ordering.
     (out / 'reviewed-text.json').write_text(json.dumps({'adaptation': adaptation, 'pages': [{'id': p['id'], 'passages': p['passages']} for p in plan['pages']]}, ensure_ascii=False, indent=2)+'\n', encoding='utf-8')
-    render_book(out, metadata, font_path, prepared, assets, cover_art)
+    render_book(out, metadata, font_path, prepared, assets, cover_art,
+                line_pt=typesetting(adaptation.get('language')).get('line_pt', LINE_PT))
     print(f'Rendered reading, regular, printer-safe and bound print PDFs and reviewed-text.json in {out}; visual and physical proof review remains required.')
 
 

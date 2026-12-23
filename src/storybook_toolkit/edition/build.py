@@ -124,6 +124,7 @@ def build(args):
                 assets[(page_id, kind)] = path
         render.render_book(stage, edition["metadata"], font_path, prepared, assets, cover_art,
                            ("reading",) if args.reading_only else tuple(args.mode or render.MODES),
+                           line_pt=edition["layout"].get("line_pt", render.LINE_PT),
                            compact_reading=compact_reading)
         (stage / "missing-art.png").unlink(missing_ok=True)
         write_json(stage / "reviewed-text.json", reviewed_text(root, edition))

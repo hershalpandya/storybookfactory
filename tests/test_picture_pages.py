@@ -162,3 +162,52 @@ def test_a_malformed_plan_names_the_field(tmp_path, where, change, message):
         plan.update(change)
     result = run("picture-book", write(tmp_path / "plan.json", plan), tmp_path / "out", ok=False)
     assert message in result.stderr and not (tmp_path / "out").exists()
+
+
+def syllables(*texts, start=0):
+    marks = []
+    for text in texts:
+        marks.append({"kind": "syllable", "start": start, "end": start + len(text), "text": text})
+        start += len(text)
+    return marks
+
+
+def coloured(sheet):
+    """Which syllable colours appear on a sheet."""
+    pixels = [colour for _, colour in sheet.crop((0, 400, 1400, 800)).getcolors(1 << 20)]
+    return [any(max(abs(a - b) for a, b in zip(pixel, colour)) < 12 for pixel in pixels)
+            for colour in render.SYLLABLE_COLOURS]
+
+
+def test_picture_book_colours_the_syllables_of_its_text_file(tmp_path):
+    plan = kite_plan(tmp_path, 1)
+    del plan["pages"][0]["text"]
+    plan["text_file"] = "adapted.json"
+    write(tmp_path / "adapted.json",
+          {"language": "fr-CP", "pages": [{"text": "lune", "annotations": syllables("lu", "ne")}]})
+    path = write(tmp_path / "plan.json", plan)
+    loaded = picture_pages.load_plan(path)
+    sheet = picture_pages.compose(loaded, tmp_path, render.FONT)[0][1]
+    assert coloured(sheet) == [True, True]
+    # fr-CP sets its own default size.
+    loaded["pages"][0]["size"] = 22
+    assert not ImageChops.difference(sheet, picture_pages.compose(loaded, tmp_path, render.FONT)[0][1]).getbbox()
+    # Other wording in the plan does not take the file's marks.
+    plan["pages"][0]["text"] = "Pip rit."
+    loaded = picture_pages.load_plan(write(path, plan))
+    assert coloured(picture_pages.compose(loaded, tmp_path, render.FONT)[0][1]) == [False, False]
+    assert json.loads(run("picture-book", path, tmp_path / "out", "--mode", "reading").stdout)["marks_ignored"] == [1]
+
+
+@pytest.mark.parametrize("language, marks, message", [
+    ("fr-CP", syllables("lu", "ne"), "Page 1: Annotation span and text must match"),
+    ("fr-CE1", syllables("Pi"), "Page 1: Annotation kind is not supported"),
+    (None, syllables("Pi"), "Page 1: annotations need a known language"),
+    ("fr-XX", syllables("Pi"), "Page 1: annotations need a known language"),
+])
+def test_marks_that_do_not_fit_are_refused_without_output(tmp_path, language, marks, message):
+    plan = kite_plan(tmp_path, 1, annotations=marks)
+    if language:
+        plan["language"] = language
+    result = run("picture-book", write(tmp_path / "plan.json", plan), tmp_path / "out", ok=False)
+    assert message in result.stderr and not (tmp_path / "out").exists()

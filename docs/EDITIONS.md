@@ -23,7 +23,7 @@ storybook edition build BOOK/edition BOOK/edition/preview
 The private JSON import index contains ordered `events`, `pages` and `covers`, and optionally a `world` and a Gemini `generation` policy. The layout uses the packaged shaped Marelle 2 font, or a font from `--font`. Metadata follows [book rendering](BOOK-RENDERING.md). The edition copies source, transcript, adaptation, font and image bytes into content-addressed project-local files. `edition.json` identifies the active revision and `revisions/` holds historical manifests.
 
 - Define each event with an `id`, `actor`, `action`, `speaker` and zero-based `source_passages`. Preserve disputed transcript readings and the editor's decision in the matching reviewed source passage. The reviewed-text export includes this evidence for each event.
-- Define each story page with a stable `id`, ordered `events`, `text`, `annotations` and `art`. Annotation offsets are zero-based Unicode character offsets on the page text. Include the linked character as `target` in a sounded liaison. Every event must appear exactly once in story order.
+- Define each story page with a stable `id`, ordered `events`, `text`, `annotations` and `art`. Annotation offsets are zero-based Unicode character offsets on the page text. Include the linked character as `target` in a sounded liaison. A `fr-CP` page also needs a `syllable` mark for each written syllable; see [French CP](LANGUAGE-MODULES.md#french-cp). Every event must appear exactly once in story order.
 - Supply `art.illustration` and `art.colouring` as separate objects with a `disposition` (`reuse`, `edit`, `new` or `unresolved`), `reason` and `brief`. Each brief needs an English `description`, an optional ordered `references` array of keys such as `characters/lead/summer/front`, and optional camera, movement, prop and blocking details. Give the colouring artwork its own pose and roster. Use `file` relative to the source project, `registered_page` to copy the corresponding asset from its registry, or leave it unassigned. Covers are keyed by `front` and `back`. Each has an `id`, the matching `role` and one illustration slot.
 - Import qualifying series references with `import-catalog-entry` before building the index. Use the top-level `roots` map to add descriptive metadata keyed by catalog/subject/state/view, for example location, pose and crop. Use `permitted_uses` to restrict references. Include optional `comparison_references` on a brief to bind ordered existing art across pages. Each item specifies `page`, optional `kind` and a description of its `role`.
 - Use [world declarations](WORLD-TIMELINE.md) for positions and continuity. A scene can track `transfers` with `item`, `from`, `to` and `reason` for an item declared in `initial_custody`. Transfers occur after the scene's movements and require a shared zone. Add a `required_custody` assertion when a scene depends on a delivery. Use named events and private data for locations, mechanisms and all story-specific facts.
@@ -86,7 +86,8 @@ Current reference and price basis as checked 23 December 2026. A maximum of 14 i
 
 Use a `layout` revision operation with `keep_french_punctuation: true` to
 keep French punctuation and guillemets with the adjoining words. Imported proofs
-retain their original wrapping until that option is selected.
+retain their original wrapping until that option is selected. A `fr-CP` import
+selects it, with the CP type size and line height.
 
 Use `storybook edition gemini-report PROJECT` to inspect submissions,
 first-submission and first-delivered-image passes, timed reviews, and pause

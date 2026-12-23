@@ -2,12 +2,14 @@
 """Edition revision operations that the end-to-end delivery test does not reach."""
 
 from copy import deepcopy
+import hashlib
 import json
 
 import pytest
 
+from storybook_toolkit import render
 from storybook_toolkit.edition import load_edition
-from support import revise
+from support import revise, run, write
 
 
 def plain_world(root, scene_ids):
@@ -121,3 +123,45 @@ def test_operation_files_cannot_reach_outside_the_edition_or_the_operation_folde
     revise(root, root / "ops" / "op.json", {"op": "root", "root": key, "file": "../sources/clean.png",
                                             "evidence": "Clean crop kept with the edition"})
     assert load_edition(root)["roots"][key]["image"] != before
+
+
+def test_cp_edition_sets_larger_type_and_takes_syllables(delivery, tmp_path, monkeypatch):
+    legacy, ce1, spec, metadata = delivery
+    assert set(load_edition(ce1)["layout"]) == {"font_sha256", "page_size", "typography"}
+    adapted = json.loads((legacy / "adapted-story.json").read_text(encoding="utf-8"))
+    file = write(legacy / "adapted-cp.json", {**adapted, "language": "fr-CP"})
+    spec.update(adaptation=file.name, adaptation_sha256=hashlib.sha256(file.read_bytes()).hexdigest())
+    cp = tmp_path / "cp-edition"
+    run("edition", "import", cp, legacy, write(tmp_path / "cp-index.json", spec), metadata)
+    layout = load_edition(cp)["layout"]
+    assert (layout["text_size"], layout["line_pt"], layout["keep_french_punctuation"]) == (22, 40, True)
+
+    def retext(text, marks=(), ok=True, root=cp):
+        return edit(root, tmp_path, {"op": "text", "page": "outbound", "text": text, "annotations": list(marks),
+                                     "editorial_reason": "Same beat"}, ok=ok)
+
+    syllable = {"kind": "syllable", "start": 0, "end": 2, "text": "Ma"}
+    assert "not supported" in retext("Marine vole.", [syllable], ok=False, root=ce1).stderr
+    # An edition may link a liaison across a hyphen.
+    retext("Vas-y.", [{"kind": "liaison", "start": 2, "end": 3, "text": "s", "target": 4}], root=ce1)
+    # Eight lines fit at CE1 line height and overflow at CP line height.
+    retext("Pip.\n" * 8, root=ce1)
+    assert "text overflow" in retext("Pip.\n" * 8, ok=False).stderr
+    # One line of CE1 type needs two at CP size.
+    long = "Marine prend le ticket et vole vite vers son ami Lumen dans la serre."
+    for root, count in ((ce1, 1), (cp, 2)):
+        retext(long, root=root)
+        assert len(json.loads(run("edition", "check", root).stdout)["layout"]["outbound"]["spans"]) == count
+
+    retext("Marine vole.\nElle rit.", [syllable])
+    tops = []
+
+    class Recorder(render.canvas.Canvas):
+        def drawImage(self, image, x, y, width, height, *args, **kwargs):
+            if x == 62:
+                tops.append(y + height)
+            return super().drawImage(image, x, y, width, height, *args, **kwargs)
+
+    monkeypatch.setattr(render.canvas, "Canvas", Recorder)
+    run("edition", "build", cp, tmp_path / "proof", "--reading-only")
+    assert tops[0] - tops[1] == pytest.approx(40 + render.GAP_PT)

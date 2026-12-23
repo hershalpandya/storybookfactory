@@ -10,6 +10,7 @@ A two-page story that goes from a transcript to a reading-preview PDF in under a
 | `edition-index.json` | Events, pages (text and picture briefs), covers and the Gemini budget | Your agent drafts it from the story |
 | `meadow.json` | Shared setting geometry and both page cameras | Your agent stages and checks the camera views |
 | `metadata.json` | Title, author, date and back-cover title | You |
+| `book-cp.txt` | The same story for a CP reader, English and French page by page, with reading marks ([below](#cp-version)) | Your agent drafts it; a French reader approves the text and every mark |
 
 The two review files say "Example reviewer". In your own book, put the name of the person who actually checked the text. The toolkit records that as an assertion, so never claim a review that did not happen.
 
@@ -57,6 +58,17 @@ uv run --locked storybook edition gemini "$D" p02/illustration --dry-run
 Compare the two `layout.png` files and look for the staged layout in
 `ordered_inputs` in the dry-run output. Inspect the landmark order and actor
 positions in each camera view before reviewing the scene for dispatch.
+
+## CP version
+
+`book-cp.txt` retells the story in four short pages for a child who is just starting to read. It marks written syllables, silent letters and liaisons; [French CP](../../docs/LANGUAGE-MODULES.md#french-cp) explains the marks. With the same `P` and `E` as above:
+
+```sh
+uv run --locked storybook book-text "$E/book-cp.txt" "$P/inputs/drafts/cp" --language fr-CP
+uv run --locked storybook check-language fr-CP "$P/inputs/drafts/cp/adapted.json"
+```
+
+The output is a draft. No person has approved its French or its marks.
 
 ## Next steps toward a finished book
 

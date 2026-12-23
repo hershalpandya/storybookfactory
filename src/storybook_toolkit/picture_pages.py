@@ -14,6 +14,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from . import render
+from .languages import MODULES, mark_error, typesetting
 from .private import outside_git
 from .store import ProjectError, emit, load, project_file, require
 
@@ -73,10 +74,24 @@ def load_plan(path):
         texts = source.get("pages") if isinstance(source, dict) else None
         require(isinstance(texts, list) and len(texts) == len(pages) and all(isinstance(t, dict) for t in texts),
                 f"text_file needs one entry in pages for each of the {len(pages)} planned pages")
+        plan.setdefault("language", source.get("language", ""))
         for page, text in zip(pages, texts):
             page.setdefault("text", text.get("text"))
+            # The file's marks count offsets in the file's wording, so other wording does not get them.
+            if text.get("annotations") and "annotations" not in page:
+                if page["text"] == text.get("text"):
+                    page["annotations"] = text["annotations"]
+                else:
+                    page["marks_ignored"] = True
+    require(isinstance(plan.get("language", ""), str), "language must be text")
+    module = MODULES.get(plan.get("language"))
     for number, page in enumerate(pages, 1):
         require(isinstance(page.get("text"), str) and page["text"].strip(), f"Page {number} needs text")
+        marks = items(page, "annotations", f"Page {number}")
+        if marks:
+            require(module, f"Page {number}: annotations need a known language, in the plan or its text_file")
+            error = mark_error(page["text"], marks, module["annotation_kinds"])
+            require(not error, f"Page {number}: {error}")
         check_drawing(page, f"Page {number}")
         for extra in items(page, "extras", f"Page {number}"):
             check_drawing(extra, f"Page {number} extras")
@@ -152,7 +167,7 @@ def center(sheet, text, y, size, font_path):
     sheet.paste(line, ((SIZE[0] - line.width) // 2, round(y * SIZE[1])), line)
 
 
-def set_text(sheet, text, box, size, font_path, number):
+def set_text(sheet, text, marks, box, size, spacing, font_path, number):
     """Set the text on one baseline grid and return the lines that touch the drawing."""
     x, y, width = box
     font = render._font(font_path, size)
@@ -162,11 +177,11 @@ def set_text(sheet, text, box, size, font_path, number):
     pad = 25  # the margin render._line_image leaves around the ink
     top = y * render.H
     touching = []
-    for start, end in render._lines(text, font, width * render.W, keep_french_punctuation=True):
+    for start, end in render._lines(text, font, width * render.W, marks, keep_french_punctuation=True):
         if start == end:
             top += PARAGRAPH_GAP_PT
             continue
-        line = render._line_image(text, [], start, end, font)
+        line = render._line_image(text, marks, start, end, font)
         ink = font.getbbox(text[start:end], anchor="ls")
         at = (round(x * SIZE[0] + (ink[0] - pad) * k), round(top * PX + (ascent + ink[1] - pad) * k))
         line = line.resize((round(line.width * k), round(line.height * k)), Image.LANCZOS)
@@ -176,7 +191,7 @@ def set_text(sheet, text, box, size, font_path, number):
         if drawing.crop(ink_box).getextrema()[0] < CLEAR:
             touching.append(text[start:end])
         sheet.paste(line, at, line)
-        top += size * LINE_SPACING
+        top += size * spacing
     return touching
 
 
@@ -189,14 +204,17 @@ def compose(plan, root, font_path):
         if plan.get(key):
             center(cover, plan[key], y, size, font_path)
     sheets, overlaps = [cover], []
+    settings = typesetting(plan.get("language"))
+    default_size = settings.get("text_size", TEXT_SIZE)
+    spacing = settings["line_pt"] / default_size if settings else LINE_SPACING
     for number, page in enumerate(plan["pages"], 1):
         sheet = Image.new("RGB", SIZE, "white")
         place(sheet, root, page["art"], page["art_box"], repairs=page.get("heal", ()), fades=page.get("fade"))
         for extra in page.get("extras", ()):
             place(sheet, root, extra["art"], extra["art_box"])
         overlaps += [{"page": number, "line": line}
-                     for line in set_text(sheet, page["text"], page["text_box"], page.get("size", TEXT_SIZE),
-                                          font_path, number)]
+                     for line in set_text(sheet, page["text"], page.get("annotations", []), page["text_box"],
+                                          page.get("size", default_size), spacing, font_path, number)]
         center(sheet, str(number), 0.945, 12, font_path)
         sheets.append(sheet)
     back = Image.new("RGB", SIZE, "white")
@@ -261,6 +279,9 @@ def picture_book(args):
     title = " : ".join(plan[key] for key in ("series", "title") if plan.get(key))
     modes = args.mode or MODES
     report = {"output": str(output), "pages": len(sheets), "text_over_drawing": overlaps, "approvals": "not checked"}
+    ignored = [number for number, page in enumerate(plan["pages"], 1) if page.get("marks_ignored")]
+    if ignored:
+        report["marks_ignored"] = ignored
     if "reading" in modes:
         write_reading(output / "reading.pdf", sheets, title)
     if "print-and-sew" in modes:

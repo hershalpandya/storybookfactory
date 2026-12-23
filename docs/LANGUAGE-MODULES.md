@@ -2,7 +2,34 @@
 
 `storybook languages` lists the built-in modules; `storybook languages fr-CE1` shows the complete guidance. The registry in `storybook_toolkit.languages` maps a stable ID to a name, support status, adaptation and reading-level guidance, typography/shaping requirements, annotation capability and guidance. Add an appropriate module and human linguistic review before claiming another language is supported. `test-xx` is a synthetic non-French fixture, not a language implementation. Unknown IDs fail explicitly. Each module declares its supported annotation kinds; the fixture supports none. Core validation does not infer pronunciation or apply French word lists.
 
-The French CE1 reading aid preserves spelling, greys silent letters in the chosen reading, and draws arcs for selected pronounced liaisons. Do not grey sound groups merely because several letters form one sound; do not impose optional liaisons. Assess every occurrence in its sentence, especially final consonants, silent e and context-dependent words. For example, the final s in “tous” may be pronounced or silent depending on context; a liaison is not the same thing as a normally pronounced final consonant. Regional and reading-style variation matters. These marks are a decoding aid, not IPA or an official universal school standard. Cover and back text are uniformly coloured. Check accent shaping, font coverage and legibility in a physical proof. Marelle 2 is the bundled font for French CE1.
+The French CE1 reading aid preserves spelling, greys silent letters in the chosen reading, and draws arcs for selected pronounced liaisons. Do not grey sound groups merely because several letters form one sound; do not impose optional liaisons. Assess every occurrence in its sentence, especially final consonants, silent e and context-dependent words. For example, the final s in “tous” may be pronounced or silent depending on context; a liaison is not the same thing as a normally pronounced final consonant. Regional and reading-style variation matters. These marks are a decoding aid, not IPA or an official universal school standard. Cover and back text are uniformly coloured. Check accent shaping, font coverage and legibility in a physical proof. Marelle 2 is the bundled font for French.
+
+## French CP
+
+`fr-CP` is for a child who is just starting to read. `storybook languages fr-CP` shows its reading limits. It adds `syllable` marks to the `silent` and `liaison` marks of CE1: one span for each written syllable, silent letters included. A syllable covers letters of one word, with the apostrophe of an elision, and syllables do not overlap. No syllable is split automatically.
+
+On the page, syllables alternate blue and red through the page's text, silent letters are grey, punctuation is dark and a pronounced liaison has its arc. Covers use one colour. Editions set 22 pt type with 40 pt lines, as does [`picture-book`](BOOK-RENDERING.md#text-inside-the-picture) unless the plan sets a size. Print in colour.
+
+Type the marks into the adapted text of a `book-text` file:
+
+| Type | Meaning | Example |
+| --- | --- | --- |
+| `\|` | Break between written syllables | `a\|mi` |
+| `(x)` | Silent letters | `lu\|n(e)`, `ti\|r(ent)` |
+| `‿` or `_`, in place of a space | Pronounced liaison | `Les‿a\|mi(s)` |
+
+A word with no `|` is one syllable. An elided letter stays with the syllable it joins: `l’a|mi`.
+
+`adapted.json` gets the clean text and, for each page, its `annotations`, each with `context_reviewed` false and a note. `side-by-side.md` shows the marks as typed. A competent person approves every mark before `context_reviewed` becomes true. The french-cp-text skill holds the writing and splitting rules.
+
+`storybook check-language fr-CP DRAFT` fails on typography errors. Without failing, it also lists for review:
+
+- a sentence over 8 words, or a page over 3 sentences or 20 words;
+- a word of 4 or more syllables;
+- a harder spelling: _tion_, _ph_, _gn_, _ill_, _ail_, _eil_, _euil_, _œ_, _ï_, _ë_ or _y_ between vowels;
+- a word that is not fully marked, a syllable that looks like more than one, or a silent ending that was not split off, as in _lun(e)_ for _lu|n(e)_.
+
+## French review and two-language text
 
 For French, follow the [French review](FRENCH-REVIEW.md). `storybook check-language fr-CE1 DRAFT` checks punctuation spacing, apostrophes and quotation marks in a draft's `passages` or `pages`, and lists words to review in context.
 

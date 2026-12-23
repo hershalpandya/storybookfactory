@@ -147,3 +147,64 @@ def test_check_language_refuses_unsupported_language_and_shape(tmp_path):
     draft.write_text('{"pages": []}')
     assert "No text checks" in run("check-language", "test-xx", draft, ok=False).stderr
     assert "passages or pages" in run("check-language", "fr-CE1", draft, ok=False).stderr
+
+
+def cp_draft(tmp_path, marked):
+    """Split one hand-marked page and return the French draft's path."""
+    source = tmp_path / "book.txt"
+    source.write_text(f"== 1\nPip.\n--\n{marked}\n", encoding="utf-8")
+    run("book-text", source, tmp_path / "drafts", "--language", "fr-CP")
+    return tmp_path / "drafts" / "adapted.json"
+
+
+@pytest.mark.parametrize("marked,advice", [
+    ("Pip a un (h)a|mi, un chat, un rat.", None),
+    ("Pip a un (h)a|mi, un chat, un gros rat.", "9 words in one sentence"),
+    ("« Viens ! » dit Pip. Il court. Il rit.", None),
+    ("Pip court. Il rit. « Non ! » Il part.", "4 sentences"),
+    ("Pip a un sac, un pot, un bol\nPip a un sac, un pot, un bol\nPip a un sac, un pot, un bol", "24 words"),
+    ("Pip rit. – Viens. – Non. – Si.", "4 sentences"),
+    ("Pip voit l’é|lé|phant.", "ph sounds like f"),
+    ("Le cray|on.", "y between vowels"),
+    ("La lo|co|mo|ti|v(e).", "locomotive: 5 syllables"),
+    ("Pip est petit.", "petit: looks like more than one"),
+    ("La lune.", "lune: looks like more than one"),
+    ("La lun(e).", "lune: split before the consonant"),
+    ("Il(s) parl(ent).", "parlent: split before the consonant"),
+    ("Il(s) par|l(ent) à la lu|n(e).", None),
+    ("Il va jus|qu'au pré.", None),
+])
+def test_cp_reading_level_is_advice_only(tmp_path, marked, advice):
+    lines = run("check-language", "fr-CP", cp_draft(tmp_path, marked)).stdout.splitlines()[:-1]
+    if advice:
+        assert any(": review: " in line and advice in line for line in lines), lines
+    else:
+        assert lines == []
+
+
+def test_cp_check_reports_missing_and_broken_marks(tmp_path):
+    draft = cp_draft(tmp_path, "Pip.")
+    data = json.loads(draft.read_text(encoding="utf-8"))
+    del data["pages"][0]["annotations"]
+    draft.write_text(json.dumps(data))
+    assert "1:1: review: Pip: some letters have no syllable mark" in run("check-language", "fr-CP", draft).stdout
+    data["pages"][0]["annotations"] = [{"kind": "syllable", "start": 0, "end": 9, "text": "Pip"}]
+    draft.write_text(json.dumps(data))
+    assert "Passage 1: Annotation span" in run("check-language", "fr-CP", draft, ok=False).stderr
+    data["pages"][0] = {"text": "Viens !"}
+    draft.write_text(json.dumps(data))
+    assert "U+00A0" in run("check-language", "fr-CP", draft, ok=False).stdout
+
+
+def test_cp_syllables_need_the_same_human_review(tmp_path):
+    marks = json.loads(cp_draft(tmp_path, "La lu|n(e).").read_text(encoding="utf-8"))["pages"][0]["annotations"]
+    story = adaptation("source", "fr-CP", passage("La lune.", 0, annotations=marks))
+    source, source_story = {"sha256": "source"}, {"passages": [{"text": "The moon."}]}
+    with pytest.raises(ProjectError, match="context review"):
+        validate_adaptation(story, source, source_story)
+    for mark in marks:
+        mark["context_reviewed"] = True
+    validate_adaptation(story, source, source_story)
+    story["passages"][0]["annotations"].append(dict(marks[0]))
+    with pytest.raises(ProjectError, match="must not overlap"):
+        validate_adaptation(story, source, source_story)

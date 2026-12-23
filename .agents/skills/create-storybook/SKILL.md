@@ -46,7 +46,7 @@ Ask for whatever the request and saved files leave open:
 
 - New book, or an existing one to [resume](#resume-or-revise)? A new series, or a continuation that reuses an earlier catalog and art?
 - The input: a voice recording, or one or more English UTF-8 transcripts?
-- The intended reader and the story language. `storybook languages` lists the modules. French CE1 has guidance and `test-xx` is only a test fixture. If the language has no module, say it is unsupported.
+- The intended reader and the story language. `storybook languages` lists the modules. French CE1 and French CP have guidance, and `test-xx` is only a test fixture. For French, ask the reader's level: CE1, or CP for a child just starting to read. If the language has no module, say it is unsupported.
 - Who approves the storyline, and who can judge the adapted text?
 - The image provider and the largest amount to spend. Recommend from the cost order in `docs/PROVIDERS.md`: a free tier if the provider has one for images, then a tool the owner already pays for, then the cheapest supported model on a paid key.
 - Agreement to send the recording, and the story images and prompts, to each named service.
@@ -70,7 +70,7 @@ Read `docs/PROJECT-FORMAT.md`.
 
 Read `docs/LANGUAGE-MODULES.md` and the selected module.
 
-1. Draft the adaptation, linked to the source hash and passages.
+1. Draft the adaptation, linked to the source hash and passages. For `fr-CP`, follow the sibling [french-cp-text](../french-cp-text/SKILL.md) skill to write and mark it.
 2. Have a fresh reviewer check fidelity, natural language, reading level, grammar and every pronunciation mark in context, including French silent letters and liaisons.
 
 **Stop 2: adapted text.** Show the text beside its English source with the open language questions. When a competent person approves it, run `storybook approve-adaptation SOURCE DRAFT` and `storybook check-adaptation SOURCE`. Flags and hashes record that approval. They do not certify the language.

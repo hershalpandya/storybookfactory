@@ -2,7 +2,7 @@
 
 <img src="assets/storybook-factory-logo.png" alt="Storybook Factory logo with a paper bird rising from a speech bubble" width="600">
 
-Storybook Factory is a Python toolkit for turning English transcripts into illustrated French CE1 storybooks. It tracks source and adaptation reviews, recurring characters and sets, illustration attempts, and reading and print PDFs. `storybook transcribe` can draft transcripts from a private recording with Gemini; see [Transcribing](docs/TRANSCRIBING.md).
+Storybook Factory is a Python toolkit for turning English transcripts into illustrated French storybooks for CE1 readers, or CP readers who are just starting to read. It tracks source and adaptation reviews, recurring characters and sets, illustration attempts, and reading and print PDFs. `storybook transcribe` can draft transcripts from a private recording with Gemini; see [Transcribing](docs/TRANSCRIBING.md).
 
 ## Run the offline example
 
@@ -47,7 +47,7 @@ The command prints the new path and refuses any location inside a Git repository
 
 Open this checkout in a coding agent and give it a starting instruction:
 
-> Follow `.agents/skills/create-storybook/SKILL.md` to make a French CE1 storybook from my recording or transcript. Stop for my approval of the storyline, the adapted text, the catalogs, the first draft images and the final proof.
+> Follow `.agents/skills/create-storybook/SKILL.md` to make a French CE1 (or CP) storybook from my recording or transcript. Stop for my approval of the storyline, the adapted text, the catalogs, the first draft images and the final proof.
 
 For recurring settings, render and stage each page's camera view locally with `edition set-layout --stage` before submitting scene art. The [offline example](examples/pip-and-the-kite/README.md) walks through this step. For exported agent instructions and guides, run `storybook export-workflow NEW_DIRECTORY` from a checkout or a synced, unpacked source archive. The export includes the license and third-party notices.
 
@@ -55,7 +55,7 @@ Run `uv run --locked storybook edition build PATH/TO/BOOK/book-edition --mode re
 
 To set the text inside finished drawings and get a PDF to print and sew at home, use `storybook picture-book` ([guide](docs/BOOK-RENDERING.md#text-inside-the-picture)).
 
-For a manual workflow, see [source preparation](docs/PROJECT-FORMAT.md), [French CE1 adaptation](docs/LANGUAGE-MODULES.md), [edition planning and commands](docs/EDITIONS.md), and [printing and proofing](docs/BOOK-RENDERING.md). The [provider guide](docs/PROVIDERS.md) covers the Gemini adapter and externally operated tools. Get the story owner's authorization before sharing private material with any provider.
+For a manual workflow, see [source preparation](docs/PROJECT-FORMAT.md), [French CE1 and CP adaptation](docs/LANGUAGE-MODULES.md), [edition planning and commands](docs/EDITIONS.md), and [printing and proofing](docs/BOOK-RENDERING.md). The [provider guide](docs/PROVIDERS.md) covers the Gemini adapter and externally operated tools. Get the story owner's authorization before sharing private material with any provider.
 
 ## Contribute
 

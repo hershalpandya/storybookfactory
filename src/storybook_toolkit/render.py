@@ -31,6 +31,8 @@ LINE_PT = 24
 GAP_PT = 6
 MAX_TEXT_PT = 290  # text height must stay under this
 READING_GREY, SAFE_GREY = 145, 125  # reading-mark greys: screen and printer-safe variants
+# Syllables alternate these. The blue is much darker than the red, so they also differ without full colour vision.
+SYLLABLE_COLOURS = ((0, 60, 170), (225, 50, 20))
 TITLE_SIZES = (("title", 32), ("author", 18), ("dedication", 18), ("date", 14), ("back_title", 30))
 
 
@@ -80,7 +82,7 @@ def _lines(text, font, width, marks=(), *, keep_french_punctuation=False):
     return result
 
 
-def _line_image(text, marks, start, end, font, mark_grey=145):
+def _line_image(text, marks, start, end, font, mark_grey=145, first_turn=0):
     line = text[start:end]
     bbox = font.getbbox(line, anchor='ls')
     pad = 25
@@ -89,7 +91,38 @@ def _line_image(text, marks, start, end, font, mark_grey=145):
     ImageDraw.Draw(img).text(origin, line, font=font, anchor='ls', fill=(48,45,54,255))
     grey = Image.new('RGBA', img.size, (255,255,255,0))
     ImageDraw.Draw(grey).text(origin, line, font=font, anchor='ls', fill=(mark_grey,mark_grey,mark_grey,255))
-    for mark in marks:
+    # Colours alternate through the whole block, so rank before picking out this line's syllables.
+    # They go on first: silent grey and liaison arcs stay on top.
+    syllables = sorted((m for m in marks if m['kind'] == 'syllable'), key=lambda m: m['start'])
+
+    def edges(a, b):
+        # Cursive strokes overhang their advance width: into half of a neighbouring space, or a line end.
+        left, right = (origin[0] + font.getlength(text[start:i]) for i in (a, b))
+        if not syllables:
+            return left, right
+        if a == start:
+            left = 0
+        elif text[a-1].isspace():
+            left = (left + origin[0] + font.getlength(text[start:a-1])) / 2
+        if b == end:
+            right = img.width
+        elif text[b].isspace():
+            right = (right + origin[0] + font.getlength(text[start:b+1])) / 2
+        return left, right
+
+    for turn, colour in enumerate(SYLLABLE_COLOURS):
+        spans = [(m['start'], m['end']) for m in syllables[(turn + first_turn) % 2::2] if m['start'] >= start and m['end'] <= end]
+        if not spans:
+            continue
+        mask = Image.new('L', img.size)
+        for a, b in spans:
+            left, right = edges(a, b)
+            ImageDraw.Draw(mask).rectangle((left, 0, right - 1, img.height), fill=255)
+        layer = Image.new('RGBA', img.size, (255,255,255,0))
+        ImageDraw.Draw(layer).text(origin, line, font=font, anchor='ls', fill=(*colour,255))
+        img.paste(layer, (0,0), mask)
+    # Arcs go last, or the grey of a following silent h would cover them.
+    for mark in sorted(marks, key=lambda m: m['kind'] == 'liaison'):
         a, b = mark['start'], mark['end']
         if a < end and b > end:
             raise ProjectError('Text overflow: a reviewed annotation crosses a line')
@@ -97,8 +130,8 @@ def _line_image(text, marks, start, end, font, mark_grey=145):
             raise ProjectError('Text overflow: a reviewed liaison crosses a line; adjust page text or width')
         if a >= start and b <= end:
             left = origin[0] + font.getlength(text[start:a])
-            right = origin[0] + font.getlength(text[start:b])
             if mark['kind'] == 'silent':
+                left, right = edges(a, b)
                 mask = Image.new('L', img.size)
                 ImageDraw.Draw(mask).rectangle((left, 0, right, img.height), fill=255)
                 img.paste(grey, (0,0), mask)
@@ -174,23 +207,25 @@ def check_titles(metadata, font_path):
             _centered_image(metadata[key], size, font_path)
 
 
-def typeset(pages, font_path, *, keep_french_punctuation=False, overflow="{page}: text overflow"):
+def typeset(pages, font_path, *, size=TEXT_SIZE, line_pt=LINE_PT, keep_french_punctuation=False,
+            overflow="{page}: text overflow"):
     """Wrap and render page text. pages is a list of (page_id, blocks), blocks a list of (text, annotations);
     blocks on one page are separated by a gap line. Returns, per page, (lines, height, spans per block), where
     each line is a (reading, printer-safe) image pair or None for a gap."""
-    font = _font(font_path, TEXT_SIZE)
+    font = _font(font_path, size)
     result = []
     for page_id, blocks in pages:
-        lines, spans = [], []
+        lines, spans, turn = [], [], 0
         for text, marks in blocks:
             block = _lines(text, font, TEXT_WIDTH_PT, marks, keep_french_punctuation=keep_french_punctuation)
             spans.append(block)
-            lines.extend(tuple(_line_image(text, marks, a, b, font, grey) for grey in (READING_GREY, SAFE_GREY))
+            lines.extend(tuple(_line_image(text, marks, a, b, font, grey, turn) for grey in (READING_GREY, SAFE_GREY))
                          if a != b else None for a, b in block)
+            turn += sum(mark['kind'] == 'syllable' for mark in marks)
             lines.append(None)
         if lines:
             lines.pop()
-        height = sum(GAP_PT if line is None else LINE_PT for line in lines)
+        height = sum(GAP_PT if line is None else line_pt for line in lines)
         if height >= MAX_TEXT_PT:
             raise ProjectError(overflow.format(page=page_id, height=height, limit=MAX_TEXT_PT))
         result.append((lines, height, spans))
@@ -200,7 +235,7 @@ def typeset(pages, font_path, *, keep_french_punctuation=False, overflow="{page}
 MODES = ('reading', 'single-sided', 'duplex', 'single-sided-printer-safe', 'duplex-printer-safe', 'duplex-bound')
 
 
-def render_book(out, metadata, font_path, prepared, assets, cover_art, modes=MODES, *, compact_reading=()):
+def render_book(out, metadata, font_path, prepared, assets, cover_art, modes=MODES, *, line_pt=LINE_PT, compact_reading=()):
     for mode in modes:
         bound = mode.endswith('-bound')
         safe = mode.endswith('-printer-safe')
@@ -248,10 +283,10 @@ def render_book(out, metadata, font_path, prepared, assets, cover_art, modes=MOD
                          compact=mode == "reading" and kind == "illustration" and page["id"] in compact_reading)
             y = H-38
             for line in lines:
-                if line is None: y -= 6
+                if line is None: y -= GAP_PT
                 else:
                     _draw_line(pdf, line[1 if safe or bound else 0], 62, y)
-                    y -= 24
+                    y -= line_pt
             pdf.setFont('Helvetica', 12)
             pdf.drawCentredString(W/2, 40, str(number))
             finish()

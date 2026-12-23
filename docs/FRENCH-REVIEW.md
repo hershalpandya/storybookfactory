@@ -8,6 +8,8 @@ Use this for every French draft before the human language review. An agent can a
 uv run --locked storybook check-language fr-CE1 draft.json
 ```
 
+For a CP book, run it with `fr-CP`: it also [lists reading limits and mark problems](LANGUAGE-MODULES.md#french-cp). The reading level and tense advice below is for CE1; for CP, follow the french-cp-text skill.
+
 It exits 1 on a typography error. Lines marked `review` are words that may be right: read the sentence and decide.
 
 The book uses U+00A0 (no-break space) before `; : ! ?` and inside « », the apostrophe ’ (U+2019), and « » instead of straight or curly quotes. A colon between digits takes no space. Marelle 2 has no glyph for the narrow no-break space U+202F, so do not use it.
@@ -37,5 +39,6 @@ Apply this when proposing reading marks. Every mark still needs a person's revie
 
 - Liaison is mandatory between a determiner and its noun (_les‿enfants_, _un‿arbre_) and between a subject pronoun and its verb (_ils‿ont_). It separates _ils ont_ (/z/) from _ils sont_ (/s/).
 - There is none before an aspirated _h_, nor after _et_.
+- A CP book also marks every written syllable: check each split.
 - Final _-s_, _-t_, _-d_, _-x_, _-e_ and the verb ending _-ent_ are usually silent unless a liaison sounds the consonant. Check exceptions word by word, such as _tous_ and _plus_.
 - _an_, _en_, _on_, _in_, _ain_ and _un_ are usually one nasal vowel; do not grey their _n_.
