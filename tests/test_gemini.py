@@ -154,7 +154,13 @@ def assigned_art(root):
 
 
 def edit_assigned(root, tmp_path, output, **policy):
-    """Dispatch one edit of the assigned art to a provider that returns ``output``; return the journal record."""
+    """Dispatch one edit of the assigned art to a provider that returns ``output``; return its journal entry."""
+    args, provider = edit_request(root, tmp_path, output, **policy)
+    ident = gemini.dispatch(args, provider)["attempt"]
+    return ident, gemini.journal(root)[1]["attempts"][ident]
+
+
+def edit_request(root, tmp_path, output, **policy):
     set_policy(root, tmp_path, max_submissions=5, **policy)
     run("edition", "review", root, SLOT, "--revision", edition.load_edition(root)["revision"], "--role", "director",
         "--reviewer", "Fixture director", "--decision", "approved", "--evidence", "Synthetic signoff")
@@ -164,8 +170,7 @@ def edit_assigned(root, tmp_path, output, **policy):
                                send=lambda root, packet: (content.getvalue(), "v1_fixture", {}))
     args = SimpleNamespace(project=root, slot=SLOT, parent="assigned", edit="The kite is plain red.",
                            keep=["the bee's stripes"], region=[TARGET], dry_run=False)
-    ident = gemini.dispatch(args, provider)["attempt"]
-    return ident, gemini.journal(root)[1]["attempts"][ident]
+    return args, provider
 
 
 def with_marks(image, *boxes):
@@ -188,6 +193,9 @@ def test_an_edit_asks_for_one_change_without_the_scene_brief(delivery, tmp_path)
     assert "Create" not in packet["prompt"] and "visual_brief" not in packet["prompt"]
     assert len(packet["ordered_inputs"]) == 1 and packet["warnings"] == []
     assert any("--keep" in warning for warning in json.loads(run(*command).stdout)["warnings"])
+    colouring = gemini.generation_packet(root, edition.load_edition(root), "outbound/colouring",
+                                         gemini.journal(root)[1], "assigned", "The wings are larger")
+    assert "black outline" in colouring["prompt"]
     assert "require a parent" in run("edition", "gemini", root, SLOT, "--dry-run", "--keep", "the ticket",
                                      ok=False).stderr
 
@@ -222,9 +230,44 @@ def test_an_edit_that_moved_the_picture_is_not_pasted_back(delivery, tmp_path):
     moved = ImageChops.offset(with_marks(parent, IN_TARGET), 4, 4)
     _, attempt = edit_assigned(root, tmp_path, moved)
     assert not attempt["paste_back"]["applied"] and "moved" in attempt["paste_back"]["refused"]
-    assert "provider_image" not in attempt
+    assert "Not pasted back" in json.loads(run("edition", "next", root).stdout)["detail"]
     with Image.open(edition.checked_path(root, {"file": attempt["file"], "sha256": attempt["image_sha256"]})) as kept:
         assert not ImageChops.difference(kept.convert("RGB"), moved).getbbox()
+
+
+def test_an_interrupted_paste_back_is_finished_on_the_next_run(delivery, tmp_path, monkeypatch):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    args, provider = edit_request(root, tmp_path, with_marks(parent, IN_TARGET, STRAY))
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr("storybook_toolkit.consistency.paste_back", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            gemini.dispatch(args, provider)
+    provider.send = None  # a second call would fail
+    gemini.dispatch(args, provider)
+    (attempt,) = gemini.journal(root)[1]["attempts"].values()
+    assert attempt["status"] == "captured" and attempt["paste_back"]["applied"]
+
+
+def test_a_new_region_repeats_the_paste_back_without_a_call_unless_drift_is_gated(delivery, tmp_path):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    args, provider = edit_request(root, tmp_path, with_marks(parent, (20, 520, 300, 660)))
+    ident = gemini.dispatch(args, provider)["attempt"]
+    assert "border" in gemini.journal(root)[1]["attempts"][ident]["paste_back"]["refused"]
+    provider.send = None
+    args.region = ["0.0,0.7,0.35,1.0"]
+    gemini.dispatch(args, provider)
+    (attempt,) = gemini.journal(root)[1]["attempts"].values()
+    assert attempt["paste_back"]["applied"] and attempt["target_regions"] == [[0.0, 0.7, 0.35, 1.0]]
+    set_policy(root, tmp_path, max_submissions=5, drift_max=0.01)
+    args.region = ["0.0,0.6,0.5,1.0"]
+    with pytest.raises(ProjectError, match="declared before the call"):
+        gemini.dispatch(args, provider)
 
 
 def image_payload(*images):

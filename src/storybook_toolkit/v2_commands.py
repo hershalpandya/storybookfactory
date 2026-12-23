@@ -171,7 +171,8 @@ def register(add):
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("--region", action="append", help="Target region x0,y0,x1,y1 as fractions (repeatable)")
-    parser.add_argument("--max", type=float, default=0.01)
+    parser.add_argument("--max", type=float, default=0.01,
+                        help="Largest page-wide share of changed pixels; a strongly changed cell fails at any value")
     parser = add("textspec", show_textspec)
     parser.add_argument("--page")
     parser = add("cast-sheet", make_cast_sheet)

@@ -21,7 +21,8 @@ from .image_quality import inspect_png
 from .journal import pause
 # The packet estimates its inline size with the adapter's wire encoding.
 from .providers.gemini_http import MAX_INLINE_BYTES, MODEL, WIRE_JPEG_QUALITY, Gemini, ProviderStop, wire_bytes
-from .store import ProjectError, atomic_writer, emit, fingerprint, load, prose, require, serialized, sha256, write_json
+from .store import (ProjectError, atomic_writer, emit, fingerprint, load, prose, require, serialized, sha256,
+                    write_json)
 
 RUN = "edition-gemini"
 OUTPUT_USD = {"1K": 0.0336, "2K": 0.0504}
@@ -230,21 +231,21 @@ def capture_pending(root, path, record, ident):
     saved = path.parent / "intake" / ident
     if not saved.is_file():
         return None
-    captured = journals.capture(root, RUN, ident, resume=True)
-    if captured["status"] == "captured" and captured.get("parent") and captured.get("target_regions"):
-        return paste_back(root, path, ident)
-    return captured
+    return journals.capture(root, RUN, ident, resume=True, finish=lambda attempt: paste_back(root, path, attempt))
 
 
-def paste_back(root, path, ident):
-    """Before review, keep only the target regions of a captured edit; the rest is the parent's own pixels.
+def paste_back(root, path, attempt):
+    """Before review, keep only the target regions of a captured edit; return the attempt fields to update.
 
-    The provider's image stays in the journal as ``provider_image``. When a cut would show, that image remains
-    the candidate and the reason is recorded.
+    The rest becomes the parent's own pixels, and the provider's image stays in the journal as ``provider_image``.
+    When a cut would show, that image remains the candidate and the reason is recorded.
     """
-    record = load(path)
-    attempt = record["attempts"][ident]
-    raw = {"file": attempt["file"], "sha256": attempt["image_sha256"]}
+    if not (attempt.get("parent") and attempt.get("target_regions")):
+        return {}
+    raw = attempt.get("provider_image") or {"file": attempt["file"], "sha256": attempt["image_sha256"],
+                                            "pixel_sha256": attempt["pixel_sha256"]}
+    fields = {"provider_image": raw, "file": raw["file"], "image_sha256": raw["sha256"],
+              "pixel_sha256": raw["pixel_sha256"]}
     image, report = consistency.paste_back(edition.checked_path(root, attempt["ordered_inputs"][0]),
                                            edition.checked_path(root, raw), attempt["target_regions"])
     if image:
@@ -257,11 +258,20 @@ def paste_back(root, path, ident):
             report["refused"] = str(exc)
         else:
             output = publish_png(path.parent / "images", content)
-            attempt.update(file=output.relative_to(root).as_posix(), image_sha256=sha256(content),
-                           pixel_sha256=pixels, provider_image=raw)
-    attempt["paste_back"] = {"applied": "refused" not in report, **report}
+            fields.update(file=output.relative_to(root).as_posix(), image_sha256=sha256(content), pixel_sha256=pixels)
+    return {**fields, "paste_back": {"applied": "refused" not in report, **report}}
+
+
+def move_target(root, path, record, ident, regions, settings):
+    """Repeat the paste-back of an unreviewed edit with other regions, without a provider call."""
+    require(settings.get("drift_max") is None,
+            "This edit was already sent. The drift gate judges the region declared before the call; review it as it is")
+    attempt = record["attempts"][ident]
+    attempt.setdefault("earlier_regions", []).append(attempt.get("target_regions"))
+    attempt["target_regions"] = regions
+    attempt.update(paste_back(root, path, attempt))
     write_json(path, record)
-    return {"attempt": ident, **attempt}
+    return {"attempt": ident, "calls": 0, **attempt}
 
 
 def reconcile(root, path, record):
@@ -320,6 +330,10 @@ def dispatch(args, provider=None):
             return None
     for ident, previous in reversed(list(record["attempts"].items())):
         if previous["case"] == fingerprint(packet) and previous.get("resubmission") not in ("allow", "used"):
+            if (regions and regions != previous.get("target_regions") and previous["status"] == "captured"
+                    and previous.get("quality") is None):
+                emit(move_target(root, path, record, ident, regions, settings))
+                return None
             emit({"result": previous["status"], "attempt": ident, "calls": 0})
             return None
         if previous.get("status") == "captured" and previous.get("quality") is None:
@@ -534,8 +548,8 @@ def register(add):
     parser.add_argument("--keep", action="append",
                         help="A nearby thing the edit must leave unchanged (repeatable)")
     parser.add_argument("--region", action="append",
-                        help="Edit target as fractions x0,y0,x1,y1 (repeatable); the rest of the picture is kept from "
-                             "the parent. Required when the policy sets drift_max")
+                        help="Edit target as fractions x0,y0,x1,y1 (repeatable). The rest of the picture is kept "
+                             "from the parent. Required when the policy sets drift_max")
     parser = add("gemini-probe", probe)
     parser.add_argument("slot")
     parser = add("gemini-quality", record_quality)

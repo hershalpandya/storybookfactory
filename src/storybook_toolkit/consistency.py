@@ -8,11 +8,13 @@ from collections import Counter, deque
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
+from .image_quality import on_paper
 from .store import require
 
 WORK_WIDTH = 600
 DRIFT_DELTA = 40
 HOTSPOT_SHARE = 0.15
+ASPECT_TOLERANCE = 0.02  # largest difference in width/height between two pictures compared pixel by pixel
 COLOUR_SHIFT = 12  # largest change of a cell's average colour, per channel (0-255)
 ALIGN_WIDTH, ALIGN_TILE, ALIGN_TILES, ALIGN_REACH, ALIGN_SHARE = 1200, 80, 12, 5, 0.75
 FEATHER = 0.015  # width of the blend inside an edited region, as a share of the picture's shorter side
@@ -41,10 +43,10 @@ def drift(before, after, regions, *, width=WORK_WIDTH, delta=DRIFT_DELTA, margin
     """
     with Image.open(before) as a_image, Image.open(after) as b_image:
         a_ratio, b_ratio = a_image.width / a_image.height, b_image.width / b_image.height
-        require(abs(a_ratio - b_ratio) < 0.02, "Images differ in aspect ratio; drift cannot be measured")
+        require(abs(a_ratio - b_ratio) < ASPECT_TOLERANCE, "Images differ in aspect ratio; drift cannot be measured")
         height = round(width / a_ratio)
-        a = a_image.convert("RGB").resize((width, height), Image.LANCZOS)
-        b = b_image.convert("RGB").resize((width, height), Image.LANCZOS)
+        a = on_paper(a_image).resize((width, height), Image.LANCZOS)
+        b = on_paper(b_image).resize((width, height), Image.LANCZOS)
     diff = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > delta else 0)
     mask = Image.new("L", (width, height), 255)
     draw = ImageDraw.Draw(mask)
@@ -84,26 +86,26 @@ def drifted(measured, limit):
     return measured["outside_changed"] > limit or bool(measured["hotspots"]) or bool(measured["colour_shifts"])
 
 
-def on_paper(path):
-    """The picture as RGB pixels, with any transparency over white paper."""
-    with Image.open(path) as image:
-        rgba = image.convert("RGBA")
-    paper = Image.new("RGB", rgba.size, "white")
-    paper.paste(rgba, mask=rgba.getchannel("A"))
-    return paper
-
-
 def pixel_boxes(regions, size):
+    """Each region in pixels, at least one pixel wide and high."""
     width, height = size
-    return [(round(x0 * width), round(y0 * height), round(x1 * width), round(y1 * height))
-            for x0, y0, x1, y1 in regions]
+    corners = [(min(round(x0 * width), width - 1), min(round(y0 * height), height - 1), round(x1 * width),
+                round(y1 * height)) for x0, y0, x1, y1 in regions]
+    return [(x0, y0, max(x1, x0 + 1), max(y1, y0 + 1)) for x0, y0, x1, y1 in corners]
+
+
+def region_mask(boxes, size):
+    mask = Image.new("L", size, 0)
+    for x0, y0, x1, y1 in boxes:
+        ImageDraw.Draw(mask).rectangle((x0, y0, x1 - 1, y1 - 1), fill=255)
+    return mask
 
 
 def alignment(before, after, regions):
     """How many of the most detailed tiles outside the regions are still in place after an edit.
 
     ``before`` and ``after`` are images of one size. Each tile is compared at every small offset; a tile that
-    fits better somewhere else has moved.
+    fits better somewhere else has moved. With no detailed tile there is nothing to judge by, so it is not aligned.
     """
     size = (min(ALIGN_WIDTH, before.width), round(min(ALIGN_WIDTH, before.width) * before.height / before.width))
     a, b = (image.convert("L").resize(size, Image.LANCZOS) for image in (before, after))
@@ -125,7 +127,7 @@ def alignment(before, after, regions):
         best = min(offsets, key=lambda o: ImageStat.Stat(ImageChops.difference(
             tile, b.crop((x + o[0], y + o[1], x + o[0] + side, y + o[1] + side)))).mean[0])
         in_place += best == (0, 0)
-    return {"tiles": len(tiles), "in_place": in_place, "aligned": in_place >= ALIGN_SHARE * len(tiles)}
+    return {"tiles": len(tiles), "in_place": in_place, "aligned": bool(tiles) and in_place >= ALIGN_SHARE * len(tiles)}
 
 
 def spill(before, after, regions, *, band=12, length=30):
@@ -137,9 +139,7 @@ def spill(before, after, regions, *, band=12, length=30):
     size = (WORK_WIDTH, round(WORK_WIDTH * before.height / before.width))
     a, b = (image.resize(size, Image.LANCZOS) for image in (before, after))
     boxes = pixel_boxes(regions, size)
-    outside = Image.new("L", size, 255)
-    for x0, y0, x1, y1 in boxes:
-        ImageDraw.Draw(outside).rectangle((x0, y0, x1 - 1, y1 - 1), fill=0)
+    outside = ImageOps.invert(region_mask(boxes, size))
     found = []
     for x0, y0, x1, y1 in boxes:
         strips = [(left, y, right, min(y + length, y1)) for left, right in ((x0 - band, x0), (x1, x1 + band))
@@ -164,28 +164,26 @@ def paste_back(before, after, regions):
     inside each region. The report gives a reason in ``refused`` when the cut would show: the edit moved the rest
     of the picture, or its change continues past a region's border.
     """
-    parent, edited = on_paper(before), on_paper(after)
-    if abs(parent.width / parent.height - edited.width / edited.height) >= 0.02:
+    with Image.open(before) as parent_image, Image.open(after) as edited_image:
+        parent, edited = on_paper(parent_image), on_paper(edited_image)
+    if abs(parent.width / parent.height - edited.width / edited.height) >= ASPECT_TOLERANCE:
         return None, {"refused": "The edit changed the picture's shape"}
     if edited.size != parent.size:
         edited = edited.resize(parent.size, Image.LANCZOS)
     report = {"alignment": alignment(parent, edited, regions)}
     if not report["alignment"]["aligned"]:
-        return None, {**report, "refused": "The edit moved parts of the picture outside its target"}
+        moved = "The edit moved parts of the picture outside its target"
+        blank = "Too little detail outside the target to check that the picture stayed in place"
+        return None, {**report, "refused": moved if report["alignment"]["tiles"] else blank}
     if crossing := spill(parent, edited, regions):
         return None, {**report, "spill": crossing, "refused": "The change continues past the target's border"}
-    mask = Image.new("L", parent.size, 0)
-    for x0, y0, x1, y1 in pixel_boxes(regions, parent.size):
-        x1, y1 = max(x1, x0 + 1), max(y1, y0 + 1)
-        feather = min(round(FEATHER * min(parent.size)), (x1 - x0) // 4, (y1 - y0) // 4)
-        # A side on the picture's edge has nothing to blend into.
-        inner = (x0 + feather * (x0 > 0), y0 + feather * (y0 > 0),
-                 x1 - 1 - feather * (x1 < parent.width), y1 - 1 - feather * (y1 < parent.height))
-        region, limit = Image.new("L", parent.size, 0), Image.new("L", parent.size, 0)
-        ImageDraw.Draw(region).rectangle(inner, fill=255)
-        ImageDraw.Draw(limit).rectangle((x0, y0, x1 - 1, y1 - 1), fill=255)
-        soft = ImageChops.darker(region.filter(ImageFilter.GaussianBlur(feather / 2.5)), limit)
-        mask = ImageChops.lighter(mask, soft)
+    boxes = pixel_boxes(regions, parent.size)
+    feather = min(round(FEATHER * min(parent.size)), *(min(x1 - x0, y1 - y0) // 4 for x0, y0, x1, y1 in boxes))
+    # Blend at the border of all regions together, so neighbouring regions join without a line. The filters
+    # repeat the outermost pixels, so a region that ends at the picture's edge is not faded there.
+    target = region_mask(boxes, parent.size)
+    inner = target.filter(ImageFilter.BoxBlur(feather)).point(lambda v: 255 if v == 255 else 0)
+    mask = ImageChops.darker(inner.filter(ImageFilter.GaussianBlur(feather / 2.5)), target)
     return Image.composite(edited, parent, mask), report
 
 
@@ -326,7 +324,9 @@ def next_action(project, manifest, record, reviews, packets):
                 "command": f"storybook edition gemini-resume {project} --owner NAME --evidence TEXT"}
     for ident, attempt in attempts:
         if attempt["status"] == "captured" and attempt.get("quality") is None:
+            refused = (attempt.get("paste_back") or {}).get("refused")
             return {"action": "review-capture", "slot": attempt["slot"], "attempt": ident,
+                    **({"detail": f"Not pasted back: {refused}"} if refused else {}),
                     "command": f"storybook edition gemini-quality {project} {ident} pass|localized|unusable "
                                "--reviewer NAME --seconds S --evidence TEXT"}
     if not slots:

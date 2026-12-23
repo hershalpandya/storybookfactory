@@ -39,7 +39,7 @@ Use a targeted edit for a local surface change, one change per edit:
 - `--keep`, once for each: adjacent identity marks, connected parts, neighbouring characters and the background behind the target. The request already asks for everything else to stay the same.
 - `--region`: a box around the whole effect, including its shadow or light. The toolkit pastes that box back into the parent, so the rest of the page is the parent's own.
 
-Read `paste_back` in the captured attempt. If it was refused, the candidate is the provider's whole picture and anything may have moved. Compare every edit with its parent by eye, side by side. Inside the region, look at pale colours, eyes, expressions, hair and jewellery, and at the region's border for a visible cut.
+Read `paste_back` in the captured attempt. If it was refused, the candidate is the provider's whole picture and anything may have moved. When the change crosses the border, repeat the command with a larger `--region`; it makes no provider call. Compare every edit with its parent by eye, side by side. Inside the region, look at pale colours, eyes, expressions, hair and jewellery, and at the region's border for a visible cut.
 
 Restage when the camera, action or connections need to change. Use the region drift check when editing an assigned page. Review line weight on colouring pages alongside their neighbours.
 

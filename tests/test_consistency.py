@@ -133,6 +133,26 @@ def test_paste_back_keeps_every_parent_pixel_outside_the_region(tmp_path):
     assert red > 200 and green < 60 and blue < 60
 
 
+def test_paste_back_joins_neighbouring_regions_without_a_line(tmp_path):
+    from storybook_toolkit import consistency
+    before, after = tmp_path / "before.png", tmp_path / "after.png"
+    meadow().save(before)
+    changed = meadow()
+    ImageDraw.Draw(changed).rectangle((60, 40, 235, 270), fill="red")
+    changed.save(after)
+    result, _ = consistency.paste_back(before, after, [[0.0, 0.0, 0.17, 0.5], [0.17, 0.0, 0.3, 0.5]])
+    assert result.crop((70, 50, 225, 260)).getcolors() == [(155 * 210, (255, 0, 0))]
+
+
+def test_paste_back_needs_detail_to_check_alignment_and_accepts_a_sliver(tmp_path):
+    from storybook_toolkit import consistency
+    before, after = canvas(tmp_path / "a.png"), canvas(tmp_path / "b.png", box=(20, 20, 60, 60))
+    result, report = consistency.paste_back(before, after, [[0.0, 0.0, 0.3, 0.4]])
+    assert result is None and "detail" in report["refused"]
+    meadow().save(tmp_path / "meadow.png")
+    assert consistency.paste_back(tmp_path / "meadow.png", tmp_path / "meadow.png", [[0.5, 0.5, 0.5005, 0.5005]])[0]
+
+
 def test_paste_back_refuses_a_change_that_crosses_the_border(tmp_path):
     from storybook_toolkit import consistency
     before, glow = tmp_path / "before.png", tmp_path / "glow.png"
@@ -296,7 +316,17 @@ def test_profile_sheet_from_source_crops_needs_director_review(delivery, tmp_pat
         "--reviewer", "Fixture director", "--decision", "approved", "--evidence", "Crop shows one bee")
     assert edition.review_for(edition.active_reviews(root), "director:clean-marine/profile",
                               packet["director_dependency"])
-    # An edit of the captured sheet sends that sheet alone; the source crops could be mistaken for the edit base.
+
+
+def test_an_edit_of_a_profile_sheet_sends_the_sheet_without_its_source_crops(delivery, tmp_path):
+    from storybook_toolkit import edition, gemini
+    _, root, _, _ = delivery
+    crop = fixture_picture(tmp_path / "crop.png", 210)
+    revise(root, tmp_path, {"op": "missing_root", "key": "clean-marine", "definition": {
+        "description": "Marine alone on white", "prompt": "Isolate the bee on plain white.",
+        "sources": [{"file": crop.name, "role": "Source crop: isolate this bee"}]}})
+    manifest = edition.load_edition(root)
+    packet = gemini.generation_packet(root, manifest, "clean-marine/profile", gemini.journal(root)[1])
     record = gemini.journal(root)[1]
     sheet = fixture_picture(root / "sheet.png", 300)
     record["attempts"]["a1"] = {"case": "c", "status": "captured", "slot": "clean-marine/profile",
