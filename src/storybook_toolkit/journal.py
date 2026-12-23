@@ -54,6 +54,8 @@ def prior_art(root, path, attempt_id, pixels):
         for ident, attempt in load(other)["attempts"].items():
             if (other != path or ident != attempt_id) and attempt["status"] == "captured":
                 known[attempt["image_sha256"]] = attempt["pixel_sha256"]
+                if raw := attempt.get("provider_image"):
+                    known[raw["sha256"]] = raw["pixel_sha256"]
     for record in (root / "root-assets").glob("*/*/*/*.json"):
         data = load(record)
         if data.get("pixel_sha256"):
@@ -77,8 +79,12 @@ def prior_art(root, path, attempt_id, pixels):
     return False
 
 
-def capture(root, run, ident, *, resume=False, error=None, file=None, stdin=False):
-    """Move a pending attempt to captured or failed; the intake copy is saved before any screening."""
+def capture(root, run, ident, *, resume=False, error=None, file=None, stdin=False, finish=None):
+    """Move a pending attempt to captured or failed; the intake copy is saved before any screening.
+
+    ``finish`` receives the captured attempt and returns fields to update before it is saved. An interruption
+    there leaves the attempt pending, so a resume repeats it from the intake copy.
+    """
     path = run_path(root, run)
     record = load(path)
     attempt = find_attempt(record, ident)
@@ -118,6 +124,8 @@ def capture(root, run, ident, *, resume=False, error=None, file=None, stdin=Fals
             output = publish_png(path.parent / "images", content)
             attempt.update(status="captured", file=output.relative_to(root).as_posix(),
                            image_sha256=sha256(content), pixel_sha256=pixels)
+            if finish:
+                attempt.update(finish(attempt))
     attempt["finished_at"] = time()
     write_json(path, record)
     return {"attempt": ident, **attempt}

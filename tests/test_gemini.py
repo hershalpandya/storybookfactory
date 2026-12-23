@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from urllib.error import HTTPError
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw
 
 from storybook_toolkit import edition, gemini
 from storybook_toolkit.providers import gemini_http
@@ -140,6 +140,136 @@ def test_submission_ceiling_pauses_after_a_review_that_does_not_pass(delivery, t
     write_json(path, path_record)
     assert "ceiling reached before visual acceptance" in quality(root, "a3", "localized", ok=False).stderr
     assert json.loads(run("edition", "next", root).stdout)["action"] == "budget-exhausted"
+
+
+SLOT = "outbound/illustration"
+TARGET = "0.0,0.7,0.2,1.0"
+
+
+def assigned_art(root):
+    manifest = edition.load_edition(root)
+    art = edition.page_by_id(manifest, "outbound")["art"]["illustration"]["image"]
+    with Image.open(edition.checked_path(root, art)) as image:
+        return manifest, image.convert("RGB")
+
+
+def edit_assigned(root, tmp_path, output, **policy):
+    """Dispatch one edit of the assigned art to a provider that returns ``output``; return its journal entry."""
+    args, provider = edit_request(root, tmp_path, output, **policy)
+    ident = gemini.dispatch(args, provider)["attempt"]
+    return ident, gemini.journal(root)[1]["attempts"][ident]
+
+
+def edit_request(root, tmp_path, output, **policy):
+    set_policy(root, tmp_path, max_submissions=5, **policy)
+    run("edition", "review", root, SLOT, "--revision", edition.load_edition(root)["revision"], "--role", "director",
+        "--reviewer", "Fixture director", "--decision", "approved", "--evidence", "Synthetic signoff")
+    content = BytesIO()
+    output.save(content, "PNG")
+    provider = SimpleNamespace(source=None, model_version=None, present=lambda: True,
+                               send=lambda root, packet: (content.getvalue(), "v1_fixture", {}))
+    args = SimpleNamespace(project=root, slot=SLOT, parent="assigned", edit="The kite is plain red.",
+                           keep=["the bee's stripes"], region=[TARGET], dry_run=False)
+    return args, provider
+
+
+def with_marks(image, *boxes):
+    marked = image.copy()
+    for box in boxes:
+        ImageDraw.Draw(marked).rectangle(box, fill="blue")
+    return marked
+
+
+IN_TARGET, STRAY = (20, 520, 150, 660), (800, 500, 900, 600)
+
+
+def test_an_edit_asks_for_one_change_without_the_scene_brief(delivery, tmp_path):
+    _, root, _, _ = delivery
+    set_policy(root, tmp_path, max_submissions=3)
+    command = ("edition", "gemini", root, SLOT, "--dry-run", "--parent", "assigned", "--edit", "The kite is plain red.")
+    packet = json.loads(run(*command, "--keep", "the bee's stripes", "--keep", "the ticket").stdout)
+    assert "Make one change: The kite is plain red.\n" in packet["prompt"]
+    assert "the bee's stripes; the ticket." in packet["prompt"]
+    assert "Create" not in packet["prompt"] and "visual_brief" not in packet["prompt"]
+    assert len(packet["ordered_inputs"]) == 1 and packet["warnings"] == []
+    assert any("--keep" in warning for warning in json.loads(run(*command).stdout)["warnings"])
+    colouring = gemini.generation_packet(root, edition.load_edition(root), "outbound/colouring",
+                                         gemini.journal(root)[1], "assigned", "The wings are larger")
+    assert "black outline" in colouring["prompt"]
+    assert "require a parent" in run("edition", "gemini", root, SLOT, "--dry-run", "--keep", "the ticket",
+                                     ok=False).stderr
+
+
+def test_a_captured_edit_keeps_the_parent_outside_its_target(delivery, tmp_path):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    ident, attempt = edit_assigned(root, tmp_path, with_marks(parent, IN_TARGET, STRAY))
+    assert attempt["paste_back"]["applied"]
+    quality(root, ident, "pass")
+    revise(root, tmp_path / "assign.json", {"op": "assign", "page": "outbound", "kind": "illustration",
+                                            "attempt": ident, "reason": "Fixture edit"})
+    _, result = assigned_art(root)
+    left, top, right, bottom = ImageChops.difference(parent, result).getbbox()
+    assert right <= 0.2 * parent.width and top >= 0.7 * parent.height  # the stray mark is gone
+    assert result.getpixel((80, 600)) == (0, 0, 255)
+    with Image.open(edition.checked_path(root, attempt["provider_image"])) as raw:
+        assert raw.convert("RGB").getpixel((850, 550)) == (0, 0, 255)  # what the provider returned is kept
+
+
+def test_the_drift_gate_still_measures_what_the_provider_returned(delivery, tmp_path):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    ident, attempt = edit_assigned(root, tmp_path, with_marks(parent, IN_TARGET, STRAY), drift_max=0.01)
+    assert attempt["paste_back"]["applied"]
+    assert "Drift gate" in quality(root, ident, "pass", ok=False).stderr
+
+
+def test_an_edit_that_moved_the_picture_is_not_pasted_back(delivery, tmp_path):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    moved = ImageChops.offset(with_marks(parent, IN_TARGET), 4, 4)
+    _, attempt = edit_assigned(root, tmp_path, moved)
+    assert not attempt["paste_back"]["applied"] and "moved" in attempt["paste_back"]["refused"]
+    assert "Not pasted back" in json.loads(run("edition", "next", root).stdout)["detail"]
+    with Image.open(edition.checked_path(root, {"file": attempt["file"], "sha256": attempt["image_sha256"]})) as kept:
+        assert not ImageChops.difference(kept.convert("RGB"), moved).getbbox()
+
+
+def test_an_interrupted_paste_back_is_finished_on_the_next_run(delivery, tmp_path, monkeypatch):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    args, provider = edit_request(root, tmp_path, with_marks(parent, IN_TARGET, STRAY))
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr("storybook_toolkit.consistency.paste_back", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            gemini.dispatch(args, provider)
+    provider.send = None  # a second call would fail
+    gemini.dispatch(args, provider)
+    (attempt,) = gemini.journal(root)[1]["attempts"].values()
+    assert attempt["status"] == "captured" and attempt["paste_back"]["applied"]
+
+
+def test_a_new_region_repeats_the_paste_back_without_a_call_unless_drift_is_gated(delivery, tmp_path):
+    _, root, _, _ = delivery
+    _, parent = assigned_art(root)
+    args, provider = edit_request(root, tmp_path, with_marks(parent, (20, 520, 300, 660)))
+    ident = gemini.dispatch(args, provider)["attempt"]
+    assert "border" in gemini.journal(root)[1]["attempts"][ident]["paste_back"]["refused"]
+    provider.send = None
+    args.region = ["0.0,0.7,0.35,1.0"]
+    gemini.dispatch(args, provider)
+    (attempt,) = gemini.journal(root)[1]["attempts"].values()
+    assert attempt["paste_back"]["applied"] and attempt["target_regions"] == [[0.0, 0.7, 0.35, 1.0]]
+    set_policy(root, tmp_path, max_submissions=5, drift_max=0.01)
+    args.region = ["0.0,0.6,0.5,1.0"]
+    with pytest.raises(ProjectError, match="declared before the call"):
+        gemini.dispatch(args, provider)
+    # The gate judges the region declared before the call, not the wider one chosen after seeing the result.
+    assert "Drift gate" in quality(root, ident, "pass", ok=False).stderr
 
 
 def image_payload(*images):

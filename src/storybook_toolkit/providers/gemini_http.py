@@ -20,6 +20,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 from PIL import Image
 
 from ..edition import checked_path
+from ..image_quality import on_paper
 from ..provider import KEYCHAIN_ACCOUNT, keychain_service
 from ..store import ProjectError, require
 
@@ -78,12 +79,8 @@ def wire_bytes(path):
     if path.suffix != ".png":
         return data, {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}[path.suffix]
     with Image.open(BytesIO(data)) as image:
-        if image.mode in ("RGBA", "LA", "P"):
-            rgba = image.convert("RGBA")
-            image = Image.new("RGB", rgba.size, (255, 255, 255))
-            image.paste(rgba, mask=rgba.getchannel("A"))
         out = BytesIO()
-        image.convert("RGB").save(out, "JPEG", quality=WIRE_JPEG_QUALITY)
+        on_paper(image).save(out, "JPEG", quality=WIRE_JPEG_QUALITY)
     return out.getvalue(), "image/jpeg"
 
 

@@ -7,18 +7,22 @@ dispatch uses only that adapter and never falls back to another provider.
 
 from collections import Counter, defaultdict
 from http.client import HTTPException
+from io import BytesIO
 import json
 from math import isfinite
 from time import time
 from uuid import uuid4
 
 from . import consistency, edition, journal as journals
+from .catalog import publish_png
 from .edition import KINDS
 from .edition.scene_layouts import blocker as layout_blocker
+from .image_quality import inspect_png
 from .journal import pause
 # The packet estimates its inline size with the adapter's wire encoding.
 from .providers.gemini_http import MAX_INLINE_BYTES, MODEL, WIRE_JPEG_QUALITY, Gemini, ProviderStop, wire_bytes
-from .store import ProjectError, atomic_writer, emit, fingerprint, load, prose, require, serialized, write_json
+from .store import (ProjectError, atomic_writer, emit, fingerprint, load, prose, require, serialized, sha256,
+                    write_json)
 
 RUN = "edition-gemini"
 OUTPUT_USD = {"1K": 0.0336, "2K": 0.0504}
@@ -80,7 +84,19 @@ def policy(manifest, slot):
     return value
 
 
-def generation_packet(root, manifest, slot, record, parent=None, edit=None, *, handoff=None):
+def edit_prompt(kind, edit, keep):
+    """One change and what to keep. The scene brief stays out: it describes a whole picture to draw."""
+    lines = [f"Edit attachment 1 only. Make one change: {edit.strip().rstrip('.')}."]
+    if keep:
+        lines.append("Keep these unchanged: " + "; ".join(item.strip().rstrip(".") for item in keep) + ".")
+    lines.append("Keep everything else in the picture exactly the same, including its style, line work, lighting "
+                 "and composition. Do not add lettering or a frame.")
+    if kind == "colouring":
+        lines.append("Keep it a simple black outline with large, unshaded fill areas.")
+    return "\n".join(lines)
+
+
+def generation_packet(root, manifest, slot, record, parent=None, edit=None, *, keep=None, handoff=None):
     page, kind = slot.split("/")
     require(kind in edition.KINDS or kind == "profile", "Unknown generation slot")
     if kind == "profile":
@@ -123,7 +139,8 @@ def generation_packet(root, manifest, slot, record, parent=None, edit=None, *, h
         require(prose(edit), "Provide a targeted edit instruction")
         attach({"file": previous["file"], "sha256": previous["image_sha256"]}, "Edit parent", "parent")
     else:
-        require(edit is None, "Edit instructions require a parent attachment")
+        require(edit is None and not keep, "Edit instructions require a parent attachment")
+    require(all(prose(item) for item in keep or []), "Name each thing to keep")
     # Additional images can be mistaken for the edit base.
     edit_only = bool(parent)
     for ref in [] if edit_only else packet["references"]:
@@ -139,7 +156,7 @@ def generation_packet(root, manifest, slot, record, parent=None, edit=None, *, h
         attach(ref, role, "props")
     if layout_ref and not rendered and not edit_only:
         attach(layout_ref, layout_ref["role"], "props")
-    if kind == "profile":
+    if kind == "profile" and not edit_only:
         for source in packet["brief"].get("sources", []):
             attach(source, source["role"], "props")
     counts = Counter(group for item in ordered.values() for group in item["groups"])
@@ -170,16 +187,17 @@ def generation_packet(root, manifest, slot, record, parent=None, edit=None, *, h
                                          "visible features and pose against a plain background.")
     elif kind == "colouring":
         prompt += " Use only the colouring roster in a simple black outline with large, unshaded fill areas."
-    if parent:
-        prompt += f" Edit attachment 1 only. Preserve passing details. Change: {edit}."
     prompt += "\n" + json.dumps({"visual_brief": guidance, "world": snapshot,
                                   "role_of_each_attachment": [i["roles"] for i in ordered.values()]},
                                  ensure_ascii=False)
+    if parent:
+        prompt = edit_prompt(kind, edit, keep)
     inline_size = sum((len(wire_bytes(edition.local(root, item["file"]))[0]) + 2) // 3 * 4
                       for item in ordered.values())
     require(inline_size + len(prompt.encode()) + 1024 < MAX_INLINE_BYTES,
             "Gemini inline request is too large")
     return {"slot": slot, "kind": kind, "model": MODEL, "parent": parent, "edit": edit, "prompt": prompt,
+            **({"keep": list(keep)} if keep else {}),
             "director_dependency": edition.director_dependency(packet),
             "ordered_inputs": list(ordered.values()), "target_pt": packet["reading_box_pt"][2:],
             "aspect_ratio": brief.get("aspect_ratio") if kind == "profile" and brief.get("aspect_ratio")
@@ -204,6 +222,8 @@ def packet_warnings(manifest, packet, comparisons=()):
     if packet["kind"] == "illustration" and not packet["parent"] and not any(
             ref["sha256"] in attached for ref in comparisons):
         warnings.append("No neighbour comparison is attached; add comparison_references for identity and style if available")
+    if packet["parent"] and not packet.get("keep"):
+        warnings.append("Nothing is named to keep; add --keep for each nearby thing the edit must not change")
     return warnings
 
 
@@ -211,8 +231,50 @@ def capture_pending(root, path, record, ident):
     saved = path.parent / "intake" / ident
     if not saved.is_file():
         return None
-    captured = journals.capture(root, RUN, ident, resume=True)
-    return captured
+    return journals.capture(root, RUN, ident, resume=True, finish=lambda attempt: paste_back(root, path, attempt))
+
+
+def paste_back(root, path, attempt):
+    """Before review, keep only the target regions of a captured edit; return the attempt fields to update.
+
+    The rest becomes the parent's own pixels, and the provider's image stays in the journal as ``provider_image``.
+    When a cut would show, that image remains the candidate and the reason is recorded.
+    """
+    if not (attempt.get("parent") and attempt.get("target_regions")):
+        return {}
+    raw = attempt.get("provider_image") or {"file": attempt["file"], "sha256": attempt["image_sha256"],
+                                            "pixel_sha256": attempt["pixel_sha256"]}
+    fields = {"provider_image": raw, "file": raw["file"], "image_sha256": raw["sha256"],
+              "pixel_sha256": raw["pixel_sha256"]}
+    try:
+        parent = edition.checked_path(root, attempt["ordered_inputs"][0])
+    except ProjectError as exc:
+        return {**fields, "paste_back": {"applied": False, "refused": f"The parent picture is unavailable: {exc}"}}
+    image, report = consistency.paste_back(parent, edition.checked_path(root, raw), attempt["target_regions"])
+    if image:
+        content = BytesIO()
+        image.save(content, "PNG")
+        content = content.getvalue()
+        try:
+            pixels = inspect_png(content, attempt["target_pt"])
+        except ProjectError as exc:
+            report["refused"] = str(exc)
+        else:
+            output = publish_png(path.parent / "images", content)
+            fields.update(file=output.relative_to(root).as_posix(), image_sha256=sha256(content), pixel_sha256=pixels)
+    return {**fields, "paste_back": {"applied": "refused" not in report, **report}}
+
+
+def move_target(root, path, record, ident, regions, settings):
+    """Repeat the paste-back of an unreviewed edit with other regions, without a provider call."""
+    require(settings.get("drift_max") is None,
+            "This edit was already sent. The drift gate judges the region declared before the call; review it as it is")
+    attempt = record["attempts"][ident]
+    attempt.setdefault("earlier_regions", []).append(attempt.get("target_regions"))
+    attempt["target_regions"] = regions
+    attempt.update(paste_back(root, path, attempt))
+    write_json(path, record)
+    return {"attempt": ident, "calls": 0, **attempt}
 
 
 def reconcile(root, path, record):
@@ -241,7 +303,8 @@ def dispatch(args, provider=None):
         raise ProjectError(blocked)
     page, kind = args.slot.split("/")
     handoff = edition.show_handoff(root, page, kind)[0] if kind != "profile" else None
-    packet = generation_packet(root, manifest, args.slot, record, args.parent, args.edit, handoff=handoff)
+    packet = generation_packet(root, manifest, args.slot, record, args.parent, args.edit,
+                               keep=getattr(args, "keep", None), handoff=handoff)
     if not args.parent:
         blocked = layout_blocker(root, manifest, args.slot, packet["ordered_inputs"])
         require(blocked is None, blocked)
@@ -270,6 +333,10 @@ def dispatch(args, provider=None):
             return None
     for ident, previous in reversed(list(record["attempts"].items())):
         if previous["case"] == fingerprint(packet) and previous.get("resubmission") not in ("allow", "used"):
+            if (packet["parent"] and regions and regions != previous.get("target_regions")
+                    and previous["status"] == "captured" and previous.get("quality") is None):
+                emit(move_target(root, path, record, ident, regions, settings))
+                return None
             emit({"result": previous["status"], "attempt": ident, "calls": 0})
             return None
         if previous.get("status") == "captured" and previous.get("quality") is None:
@@ -332,7 +399,8 @@ def record_quality(args):
         if measured["rejected"]:
             write_json(path, record)
             raise ProjectError(f"Drift gate: {measured['outside_changed']:.2%} of pixels outside the target changed "
-                               f"(limit {limit:.2%}), concentrated changes at {measured['hotspots']}; "
+                               f"(limit {limit:.2%}), concentrated changes at {measured['hotspots']}, "
+                               f"colour shifts at {measured['colour_shifts']}; "
                                "record this edit as localized or unusable")
     attempt.update(quality=args.decision, reviewer=args.reviewer, visual_evidence=args.evidence,
                    review_seconds=args.seconds)
@@ -479,9 +547,12 @@ def register(add):
     parser.add_argument("slot")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--parent", help="Attempt to edit, or \"assigned\" for the slot's current edition art")
-    parser.add_argument("--edit")
+    parser.add_argument("--edit", help="The one change to make: what, where, and how it should look afterwards")
+    parser.add_argument("--keep", action="append",
+                        help="A nearby thing the edit must leave unchanged (repeatable)")
     parser.add_argument("--region", action="append",
-                        help="Edit target as fractions x0,y0,x1,y1 (repeatable); required when the policy sets drift_max")
+                        help="Edit target as fractions x0,y0,x1,y1 (repeatable). The rest of the picture is kept "
+                             "from the parent. Required when the policy sets drift_max")
     parser = add("gemini-probe", probe)
     parser.add_argument("slot")
     parser = add("gemini-quality", record_quality)

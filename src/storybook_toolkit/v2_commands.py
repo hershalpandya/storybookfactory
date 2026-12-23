@@ -15,7 +15,7 @@ def ab(args):
     regions = [consistency.parse_region(r) for r in args.region or []]
     result = consistency.drift(args.before, args.after, regions)
     result["limit"] = args.max
-    result["accepted"] = result["outside_changed"] <= args.max
+    result["accepted"] = not consistency.drifted(result, args.max)
     emit(result)
 
 
@@ -171,7 +171,8 @@ def register(add):
     parser.add_argument("before", type=Path)
     parser.add_argument("after", type=Path)
     parser.add_argument("--region", action="append", help="Target region x0,y0,x1,y1 as fractions (repeatable)")
-    parser.add_argument("--max", type=float, default=0.01)
+    parser.add_argument("--max", type=float, default=0.01,
+                        help="Largest page-wide share of changed pixels; a cell with a strong change or colour shift fails at any value")
     parser = add("textspec", show_textspec)
     parser.add_argument("--page")
     parser = add("cast-sheet", make_cast_sheet)

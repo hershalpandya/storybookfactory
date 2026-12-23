@@ -10,23 +10,29 @@ from PIL import Image
 from .store import ProjectError, require, sha256
 
 
+def on_paper(image):
+    """The image as RGB pixels, with any transparency over white paper."""
+    rgba = image.convert("RGBA")
+    paper = Image.new("RGB", rgba.size, "white")
+    paper.paste(rgba, mask=rgba.getchannel("A"))
+    return paper
+
+
 def inspect_png(content, target_pt=None, *, check_resolution=True):
     try:
         with Image.open(BytesIO(content), formats=["PNG"]) as source:
             require(source.width * source.height <= 24_000_000, "PNG exceeds the decoded pixel limit")
             require(getattr(source, "n_frames", 1) == 1, "Use a single-frame PNG")
-            rgba = source.convert("RGBA")
+            paper = on_paper(source)
     except (OSError, ValueError, Image.DecompressionBombError) as exc:
         raise ProjectError(f"Cannot decode PNG: {exc}") from exc
-    width, height = rgba.size
+    width, height = paper.size
     if check_resolution and target_pt:
         effective_dpi = max(width * 72 / target_pt[0], height * 72 / target_pt[1])
         require(min(width, height) >= 128 and effective_dpi >= 120,
                 f"PNG is undersized for its print slot ({width} × {height}, {effective_dpi:.0f} dpi)")
     elif check_resolution:
         require(min(width, height) >= 256, f"Reference PNG is undersized ({width} × {height})")
-    paper = Image.new("RGB", rgba.size, "white")
-    paper.paste(rgba, mask=rgba.getchannel("A"))
     require(any(lo != hi for lo, hi in paper.getextrema()), "PNG is blank or a uniform colour on white paper")
     return sha256(struct.pack(">II", width, height) + paper.tobytes())
 
