@@ -13,7 +13,7 @@ For a fresh edition scene, follow this order.
 1. Declare every story illustration's setting in the import index or a stage revision. Use the same setting ID across a recurring setting and give a reason for a standalone scene.
 2. Render and stage each recurring shot with `edition set-layout EDITION set-plans/SETTING.json PAGE NEW_OUTPUT --stage`. Inspect the camera, fixture count and order, and the intended visible actors. Write separate checks for exact actions and partial occlusion.
 3. Read `edition next` and inspect the dry-run attachments. The staged layout controls composition. Comparison images guide identity and style. Record the director review after staging, then dispatch under the approved budget.
-4. Review the capture with `storybook image-checklist`, using a crop where a detail is unclear. Assign a current passing attempt and record the separate visual review.
+4. Review the capture with `storybook image-checklist`, using a crop where a detail is unclear. Write its line in the [journal](../journaling/SKILL.md) before the next call. Assign a current passing attempt and record the separate visual review.
 
 Build profiles and scenes using `docs/SCENE-ASSETS.md`. Create distinct root PNGs after describing each character and prop and declaring their conditions and views. Look at the profiles side by side. Check identity, state, anatomy, construction and stable set details before storing any approved reference.
 
