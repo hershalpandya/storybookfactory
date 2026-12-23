@@ -5,9 +5,9 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
-from storybook_toolkit.store import ProjectError
+from storybook_toolkit.store import ProjectError, sha256
 from support import picture as fixture_picture, revise as apply_revision, run, stub_http, write
 
 
@@ -81,6 +81,80 @@ def test_drift_counts_only_changes_outside_the_target(tmp_path):
         consistency.parse_region("0.5,0.1,0.2,0.9")
     result = json.loads(run("edition", "ab", tmp_path, before, outside, "--region", "0.05,0.1,0.35,0.5").stdout)
     assert result["accepted"] is False
+
+
+def meadow(kite="blue", wash=True, shift=0):
+    """A synthetic Pip scene: pale sky and grass, outlined fence posts and a kite in the target region."""
+    image = Image.new("RGB", (900, 600), "white")
+    draw = ImageDraw.Draw(image)
+    if wash:
+        draw.rectangle((0, 0, 900, 380), fill=(226, 240, 250))
+        draw.rectangle((0, 380, 900, 600), fill=(228, 243, 220))
+    for index in range(9):
+        x = 330 + index * 62 + shift
+        draw.rectangle((x, 300 + 13 * (index % 4), x + 22, 470 + 9 * (index % 5)), fill=(150, 105, 60), outline="black", width=3)
+        draw.ellipse((x - 5, 60 + 17 * (index % 5), x + 25, 150 + 23 * (index % 3)), outline="black", width=3)
+    draw.polygon([(150, 60), (220, 150), (150, 260), (80, 150)], fill=kite, outline="black")
+    return image
+
+
+KITE = [0.05, 0.05, 0.28, 0.48]
+
+
+def test_drift_reports_a_pale_colour_that_disappears_but_not_jpeg_noise(tmp_path):
+    from storybook_toolkit import consistency
+    before, erased, clean = (tmp_path / name for name in ("before.png", "erased.png", "clean.jpg"))
+    meadow().save(before)
+    meadow("red", wash=False).save(erased)
+    meadow("red").save(clean, quality=80)
+    lost = consistency.drift(before, erased, [KITE])
+    assert lost["outside_changed"] == 0 and not lost["hotspots"]  # no single pixel changes strongly
+    assert lost["colour_shifts"] and consistency.drifted(lost, 0.01)
+    assert not consistency.drifted(consistency.drift(before, clean, [KITE]), 0.01)
+    region = ",".join(map(str, KITE))
+    assert json.loads(run("edition", "ab", tmp_path, before, erased, "--region", region).stdout)["accepted"] is False
+    assert json.loads(run("edition", "ab", tmp_path, before, clean, "--region", region).stdout)["accepted"] is True
+
+
+def test_paste_back_keeps_every_parent_pixel_outside_the_region(tmp_path):
+    from storybook_toolkit import consistency
+    before, after = tmp_path / "before.png", tmp_path / "after.jpg"
+    parent = meadow()
+    parent.save(before)
+    stray = meadow("red")
+    ImageDraw.Draw(stray).rectangle((700, 500, 780, 560), fill="blue")
+    stray.resize((1800, 1200)).save(after, quality=80)  # larger and noisy, with an unrequested mark
+    result, report = consistency.paste_back(before, after, [KITE])
+    assert report["alignment"]["tiles"] and result.size == parent.size
+    difference = ImageChops.difference(parent, result)
+    left, top, right, bottom = difference.getbbox()
+    assert left >= 45 and top >= 30 and right <= 252 and bottom <= 288
+    red, green, blue = result.getpixel((150, 150))
+    assert red > 200 and green < 60 and blue < 60
+
+
+def test_paste_back_refuses_a_change_that_crosses_the_border(tmp_path):
+    from storybook_toolkit import consistency
+    before, glow = tmp_path / "before.png", tmp_path / "glow.png"
+    meadow().save(before)
+    spread = meadow("red")
+    ImageDraw.Draw(spread).rectangle((200, 60, 320, 250), fill=(250, 240, 205))  # a warm glow past the target's edge
+    spread.save(glow)
+    result, report = consistency.paste_back(before, glow, [KITE])
+    assert result is None and report["spill"] and "border" in report["refused"]
+    result, report = consistency.paste_back(before, glow, [[0.05, 0.05, 0.4, 0.48]])  # a target that holds the glow
+    assert result is not None and "refused" not in report
+
+
+def test_paste_back_refuses_an_edit_that_moved_the_picture(tmp_path):
+    from storybook_toolkit import consistency
+    before, moved, square = (tmp_path / name for name in ("before.png", "moved.png", "square.png"))
+    meadow().save(before)
+    meadow("red", shift=4).save(moved)
+    result, report = consistency.paste_back(before, moved, [KITE])
+    assert result is None and "moved" in report["refused"] and report["alignment"]["tiles"]
+    meadow("red").resize((600, 600)).save(square)
+    assert consistency.paste_back(before, square, [KITE])[0] is None
 
 
 def test_colouring_metrics_separate_outlines_from_shading(tmp_path):
@@ -222,6 +296,14 @@ def test_profile_sheet_from_source_crops_needs_director_review(delivery, tmp_pat
         "--reviewer", "Fixture director", "--decision", "approved", "--evidence", "Crop shows one bee")
     assert edition.review_for(edition.active_reviews(root), "director:clean-marine/profile",
                               packet["director_dependency"])
+    # An edit of the captured sheet sends that sheet alone; the source crops could be mistaken for the edit base.
+    record = gemini.journal(root)[1]
+    sheet = fixture_picture(root / "sheet.png", 300)
+    record["attempts"]["a1"] = {"case": "c", "status": "captured", "slot": "clean-marine/profile",
+                                "quality": "localized", "file": "sheet.png", "image_sha256": sha256(sheet.read_bytes()),
+                                "director_dependency": packet["director_dependency"]}
+    edit = gemini.generation_packet(root, manifest, "clean-marine/profile", record, "a1", "The wings are plain grey")
+    assert [item["file"] for item in edit["ordered_inputs"]] == ["sheet.png"]
 
 
 def test_provider_choice_is_explicit_and_status_explains_next_steps(tmp_path, monkeypatch):

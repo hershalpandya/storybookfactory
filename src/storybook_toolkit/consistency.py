@@ -6,13 +6,16 @@ All of these run locally and make no provider call.
 
 from collections import Counter, deque
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps, ImageStat
 
 from .store import require
 
 WORK_WIDTH = 600
 DRIFT_DELTA = 40
 HOTSPOT_SHARE = 0.15
+COLOUR_SHIFT = 12  # largest change of a cell's average colour, per channel (0-255)
+ALIGN_WIDTH, ALIGN_TILE, ALIGN_TILES, ALIGN_REACH, ALIGN_SHARE = 1200, 80, 12, 5, 0.75
+FEATHER = 0.015  # width of the blend inside an edited region, as a share of the picture's shorter side
 
 
 def parse_region(value):
@@ -28,6 +31,10 @@ def parse_region(value):
 
 def drift(before, after, regions, *, width=WORK_WIDTH, delta=DRIFT_DELTA, margin=0.02):
     """Share of pixels outside the target regions that changed by more than ``delta`` (0-255).
+
+    ``hotspots`` lists cells with concentrated strong changes. ``colour_shifts`` lists cells whose average colour
+    moved: a pale wash that disappears stays under ``delta`` in every pixel, while line jitter and JPEG noise
+    average out.
 
     Both images are resized to the same working size; a different aspect ratio fails rather than guessing an
     alignment. Regions are dilated by ``margin`` so shadows at the edge of an edited object do not count.
@@ -51,19 +58,135 @@ def drift(before, after, regions, *, width=WORK_WIDTH, delta=DRIFT_DELTA, margin
     # Local changes can be missed by the page-wide fraction. Flag cells with concentrated drift.
     outside_diff = ImageChops.multiply(diff, mask)
     cell = max(8, width // 20)
-    hotspots = []
+    hotspots, colour_shifts = [], []
     for x in range(0, width, cell):
         for y in range(0, height, cell):
             box = (x, y, min(width, x + cell), min(height, y + cell))
             area = (box[2] - box[0]) * (box[3] - box[1])
             share = nonzero(outside_diff.crop(box)) / area
+            where = [round(box[0] / width, 3), round(box[1] / height, 3),
+                     round(box[2] / width, 3), round(box[3] / height, 3)]
             if share > HOTSPOT_SHARE:
-                hotspots.append({"box": [round(box[0] / width, 3), round(box[1] / height, 3),
-                                         round(box[2] / width, 3), round(box[3] / height, 3)],
-                                 "changed": round(share, 3)})
+                hotspots.append({"box": where, "changed": round(share, 3)})
+            cell_mask = mask.crop(box)
+            if nonzero(cell_mask) * 2 >= area:
+                means = [ImageStat.Stat(image.crop(box), cell_mask).mean for image in (a, b)]
+                shift = max(abs(old - new) for old, new in zip(*means))
+                if shift > COLOUR_SHIFT:
+                    colour_shifts.append({"box": where, "shift": round(shift, 1)})
     return {"outside_changed": round(changed / outside, 5) if outside else 0.0,
             "inside_changed": round(inside_changed / inside_total, 5) if inside_total else 0.0,
-            "hotspots": hotspots, "work_size": [width, height], "delta": delta, "regions": regions}
+            "hotspots": hotspots, "colour_shifts": colour_shifts, "work_size": [width, height], "delta": delta, "regions": regions}
+
+
+def drifted(measured, limit):
+    """True when an edit changed more outside its target than ``limit``, or changed any one cell there a lot."""
+    return measured["outside_changed"] > limit or bool(measured["hotspots"]) or bool(measured["colour_shifts"])
+
+
+def on_paper(path):
+    """The picture as RGB pixels, with any transparency over white paper."""
+    with Image.open(path) as image:
+        rgba = image.convert("RGBA")
+    paper = Image.new("RGB", rgba.size, "white")
+    paper.paste(rgba, mask=rgba.getchannel("A"))
+    return paper
+
+
+def pixel_boxes(regions, size):
+    width, height = size
+    return [(round(x0 * width), round(y0 * height), round(x1 * width), round(y1 * height))
+            for x0, y0, x1, y1 in regions]
+
+
+def alignment(before, after, regions):
+    """How many of the most detailed tiles outside the regions are still in place after an edit.
+
+    ``before`` and ``after`` are images of one size. Each tile is compared at every small offset; a tile that
+    fits better somewhere else has moved.
+    """
+    size = (min(ALIGN_WIDTH, before.width), round(min(ALIGN_WIDTH, before.width) * before.height / before.width))
+    a, b = (image.convert("L").resize(size, Image.LANCZOS) for image in (before, after))
+    boxes, reach, side = pixel_boxes(regions, size), ALIGN_REACH, ALIGN_TILE
+    tiles = []
+    for x in range(reach, size[0] - side - reach + 1, side):
+        for y in range(reach, size[1] - side - reach + 1, side):
+            if any(x < x1 and x + side > x0 and y < y1 and y + side > y0 for x0, y0, x1, y1 in boxes):
+                continue
+            detail = ImageStat.Stat(a.crop((x, y, x + side, y + side))).stddev[0]
+            if detail > 8:
+                tiles.append((detail, x, y))
+    tiles = sorted(tiles, reverse=True)[:ALIGN_TILES]
+    offsets = sorted(((dx, dy) for dx in range(-reach, reach + 1) for dy in range(-reach, reach + 1)),
+                     key=lambda o: abs(o[0]) + abs(o[1]))
+    in_place = 0
+    for _, x, y in tiles:
+        tile = a.crop((x, y, x + side, y + side))
+        best = min(offsets, key=lambda o: ImageStat.Stat(ImageChops.difference(
+            tile, b.crop((x + o[0], y + o[1], x + o[0] + side, y + o[1] + side)))).mean[0])
+        in_place += best == (0, 0)
+    return {"tiles": len(tiles), "in_place": in_place, "aligned": in_place >= ALIGN_SHARE * len(tiles)}
+
+
+def spill(before, after, regions, *, band=12, length=30):
+    """Stretches just outside a region's border whose average colour changed: a cut there would show.
+
+    ``before`` and ``after`` are images of one size. Each side is measured in a narrow band at the drift gate's
+    working width, except where the region ends at the picture's edge.
+    """
+    size = (WORK_WIDTH, round(WORK_WIDTH * before.height / before.width))
+    a, b = (image.resize(size, Image.LANCZOS) for image in (before, after))
+    boxes = pixel_boxes(regions, size)
+    outside = Image.new("L", size, 255)
+    for x0, y0, x1, y1 in boxes:
+        ImageDraw.Draw(outside).rectangle((x0, y0, x1 - 1, y1 - 1), fill=0)
+    found = []
+    for x0, y0, x1, y1 in boxes:
+        strips = [(left, y, right, min(y + length, y1)) for left, right in ((x0 - band, x0), (x1, x1 + band))
+                  for y in range(y0, y1, length)]
+        strips += [(x, top, min(x + length, x1), bottom) for top, bottom in ((y0 - band, y0), (y1, y1 + band))
+                   for x in range(x0, x1, length)]
+        for left, top, right, bottom in strips:
+            box = (max(0, left), max(0, top), min(size[0], right), min(size[1], bottom))
+            if box[0] >= box[2] or box[1] >= box[3] or not nonzero(outside.crop(box)):
+                continue
+            old, new = (ImageStat.Stat(image.crop(box), outside.crop(box)).mean for image in (a, b))
+            if max(abs(x - y) for x, y in zip(old, new)) > COLOUR_SHIFT:
+                found.append([round(box[0] / size[0], 3), round(box[1] / size[1], 3),
+                              round(box[2] / size[0], 3), round(box[3] / size[1], 3)])
+    return found
+
+
+def paste_back(before, after, regions):
+    """Put an edit's target regions back into its parent; return (image or None, report).
+
+    The result has the parent's size, and every pixel outside the regions is the parent's own. The blend lies
+    inside each region. The report gives a reason in ``refused`` when the cut would show: the edit moved the rest
+    of the picture, or its change continues past a region's border.
+    """
+    parent, edited = on_paper(before), on_paper(after)
+    if abs(parent.width / parent.height - edited.width / edited.height) >= 0.02:
+        return None, {"refused": "The edit changed the picture's shape"}
+    if edited.size != parent.size:
+        edited = edited.resize(parent.size, Image.LANCZOS)
+    report = {"alignment": alignment(parent, edited, regions)}
+    if not report["alignment"]["aligned"]:
+        return None, {**report, "refused": "The edit moved parts of the picture outside its target"}
+    if crossing := spill(parent, edited, regions):
+        return None, {**report, "spill": crossing, "refused": "The change continues past the target's border"}
+    mask = Image.new("L", parent.size, 0)
+    for x0, y0, x1, y1 in pixel_boxes(regions, parent.size):
+        x1, y1 = max(x1, x0 + 1), max(y1, y0 + 1)
+        feather = min(round(FEATHER * min(parent.size)), (x1 - x0) // 4, (y1 - y0) // 4)
+        # A side on the picture's edge has nothing to blend into.
+        inner = (x0 + feather * (x0 > 0), y0 + feather * (y0 > 0),
+                 x1 - 1 - feather * (x1 < parent.width), y1 - 1 - feather * (y1 < parent.height))
+        region, limit = Image.new("L", parent.size, 0), Image.new("L", parent.size, 0)
+        ImageDraw.Draw(region).rectangle(inner, fill=255)
+        ImageDraw.Draw(limit).rectangle((x0, y0, x1 - 1, y1 - 1), fill=255)
+        soft = ImageChops.darker(region.filter(ImageFilter.GaussianBlur(feather / 2.5)), limit)
+        mask = ImageChops.lighter(mask, soft)
+    return Image.composite(edited, parent, mask), report
 
 
 def nonzero(image):
@@ -71,14 +194,18 @@ def nonzero(image):
 
 
 def edit_drift(root, attempt, limit):
-    """Plan v2 P1 gate for one edit: compare the parent with the result outside the declared target."""
+    """Plan v2 P1 gate for one edit: compare the parent with the result outside the declared target.
+
+    After a paste-back the assigned picture cannot differ outside the target, so measure the provider's image.
+    """
     from .edition import checked_path
     require(attempt.get("target_regions"), "This edit has no declared target region; drift cannot be measured")
     measured = drift(checked_path(root, attempt["ordered_inputs"][0]),
-                     checked_path(root, {"file": attempt["file"], "sha256": attempt["image_sha256"]}),
+                     checked_path(root, attempt.get("provider_image")
+                                  or {"file": attempt["file"], "sha256": attempt["image_sha256"]}),
                      attempt["target_regions"])
     measured["limit"] = limit
-    measured["rejected"] = measured["outside_changed"] > limit or bool(measured["hotspots"])
+    measured["rejected"] = drifted(measured, limit)
     return measured
 
 
@@ -232,7 +359,7 @@ def next_action(project, manifest, record, reviews, packets):
             return {"action": "prepare-layout", "slot": slot, "detail": blocked}
         if latest and latest.get("quality") == "localized" and not latest.get("parent"):
             return {"action": "targeted-edit", "slot": slot, "attempt": mine[-1][0],
-                    "command": f"storybook edition gemini {project} {slot} --parent {mine[-1][0]} --edit TEXT --region x0,y0,x1,y1"}
+                    "command": f"storybook edition gemini {project} {slot} --parent {mine[-1][0]} --edit TEXT --keep TEXT --region x0,y0,x1,y1"}
         if latest and latest.get("quality") in ("unusable", "localized"):
             return {"action": "restage", "slot": slot,
                     "detail": "Two tries on this slot failed: check the references before rewording the brief"}

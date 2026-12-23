@@ -33,13 +33,13 @@ When text names a physical contact, add a separate `visual_checks` entry and cho
 
 Inspect every attachment before a fresh call. The toolkit's Gemini request has no field for a reference's role, so the role text is all that tells it what each image is for. In each role you write (layout, comparison or source image), state what to take from that image: identity, layout, style or prop, and take the layout from one image only. Use clean references that show the intended subject, style and condition. If an approved neighbour page is available, prefer one from a different set or camera angle. For a fresh cast, make a cast sheet and a clean set reference, then compose the exact roster needed for each page. Use `edition set-score` when measuring agreement with the planned view.
 
-Use a targeted edit for a local surface change, one change per edit. The packet already adds `Change:` before the `--edit` text and a period after it, so write plain sentences without labels or a final period, in this order:
+Use a targeted edit for a local surface change, one change per edit:
 
-1. The change: the element, where it is, and how it should look afterwards. Describe the wanted result ("the kite is plain red") in place of a prohibition.
-2. What to keep, by name: adjacent identity marks, connected parts, neighbouring characters and the background behind the target.
-3. That everything else in the picture stays exactly the same, with its style, lighting and composition.
+- `--edit`: the element, where it is, and how it should look afterwards. Describe the wanted result ("the kite is plain red") in place of a prohibition.
+- `--keep`, once for each: adjacent identity marks, connected parts, neighbouring characters and the background behind the target. The request already asks for everything else to stay the same.
+- `--region`: a box around the whole effect, including its shadow or light. The toolkit pastes that box back into the parent, so the rest of the page is the parent's own.
 
-No prompt guarantees that the rest stays put, so compare every edit with its parent by eye, side by side. Look at pale colours, eyes, expressions, hair and jewellery: the drift check can miss soft colour changes and very small features.
+Read `paste_back` in the captured attempt. If it was refused, the candidate is the provider's whole picture and anything may have moved. Compare every edit with its parent by eye, side by side. Inside the region, look at pale colours, eyes, expressions, hair and jewellery, and at the region's border for a visible cut.
 
 Restage when the camera, action or connections need to change. Use the region drift check when editing an assigned page. Review line weight on colouring pages alongside their neighbours.
 

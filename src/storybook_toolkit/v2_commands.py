@@ -15,7 +15,7 @@ def ab(args):
     regions = [consistency.parse_region(r) for r in args.region or []]
     result = consistency.drift(args.before, args.after, regions)
     result["limit"] = args.max
-    result["accepted"] = result["outside_changed"] <= args.max
+    result["accepted"] = not consistency.drifted(result, args.max)
     emit(result)
 
 
