@@ -153,6 +153,21 @@ def test_paste_back_needs_detail_to_check_alignment_and_accepts_a_sliver(tmp_pat
     assert consistency.paste_back(tmp_path / "meadow.png", tmp_path / "meadow.png", [[0.5, 0.5, 0.5005, 0.5005]])[0]
 
 
+def test_a_tiny_region_does_not_harden_the_edge_of_a_large_one(tmp_path):
+    from storybook_toolkit import consistency
+    before, after = tmp_path / "before.png", tmp_path / "after.png"
+    meadow().save(before)
+    changed = meadow()
+    ImageDraw.Draw(changed).rectangle((45, 30, 251, 287), fill=(235, 236, 240))
+    ImageDraw.Draw(changed).rectangle((270, 60, 278, 68), fill="red")
+    changed.save(after)
+    alone, _ = consistency.paste_back(before, after, [KITE])
+    both, _ = consistency.paste_back(before, after, [KITE, [0.3, 0.1, 0.31, 0.115]])
+    assert not ImageChops.difference(alone.crop((0, 0, 260, 600)), both.crop((0, 0, 260, 600))).getbbox()
+    red, green, blue = both.getpixel((274, 64))
+    assert red > 250 and green < 10 and blue < 10  # the tiny region is still pasted
+
+
 def test_paste_back_refuses_a_change_that_crosses_the_border(tmp_path):
     from storybook_toolkit import consistency
     before, glow = tmp_path / "before.png", tmp_path / "glow.png"

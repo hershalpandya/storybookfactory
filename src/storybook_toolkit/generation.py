@@ -246,8 +246,11 @@ def paste_back(root, path, attempt):
                                             "pixel_sha256": attempt["pixel_sha256"]}
     fields = {"provider_image": raw, "file": raw["file"], "image_sha256": raw["sha256"],
               "pixel_sha256": raw["pixel_sha256"]}
-    image, report = consistency.paste_back(edition.checked_path(root, attempt["ordered_inputs"][0]),
-                                           edition.checked_path(root, raw), attempt["target_regions"])
+    try:
+        parent = edition.checked_path(root, attempt["ordered_inputs"][0])
+    except ProjectError as exc:
+        return {**fields, "paste_back": {"applied": False, "refused": f"The parent picture is unavailable: {exc}"}}
+    image, report = consistency.paste_back(parent, edition.checked_path(root, raw), attempt["target_regions"])
     if image:
         content = BytesIO()
         image.save(content, "PNG")
@@ -330,8 +333,8 @@ def dispatch(args, provider=None):
             return None
     for ident, previous in reversed(list(record["attempts"].items())):
         if previous["case"] == fingerprint(packet) and previous.get("resubmission") not in ("allow", "used"):
-            if (regions and regions != previous.get("target_regions") and previous["status"] == "captured"
-                    and previous.get("quality") is None):
+            if (packet["parent"] and regions and regions != previous.get("target_regions")
+                    and previous["status"] == "captured" and previous.get("quality") is None):
                 emit(move_target(root, path, record, ident, regions, settings))
                 return None
             emit({"result": previous["status"], "attempt": ident, "calls": 0})

@@ -101,6 +101,15 @@ def region_mask(boxes, size):
     return mask
 
 
+def soft_edge(mask, feather):
+    """Fade a mask towards its border, inwards only.
+
+    The filters repeat the outermost pixels, so a region that ends at the picture's edge is not faded there.
+    """
+    inner = mask.filter(ImageFilter.BoxBlur(feather)).point(lambda v: 255 if v == 255 else 0)
+    return ImageChops.darker(inner.filter(ImageFilter.GaussianBlur(feather / 2.5)), mask)
+
+
 def alignment(before, after, regions):
     """How many of the most detailed tiles outside the regions are still in place after an edit.
 
@@ -178,12 +187,14 @@ def paste_back(before, after, regions):
     if crossing := spill(parent, edited, regions):
         return None, {**report, "spill": crossing, "refused": "The change continues past the target's border"}
     boxes = pixel_boxes(regions, parent.size)
-    feather = min(round(FEATHER * min(parent.size)), *(min(x1 - x0, y1 - y0) // 4 for x0, y0, x1, y1 in boxes))
-    # Blend at the border of all regions together, so neighbouring regions join without a line. The filters
-    # repeat the outermost pixels, so a region that ends at the picture's edge is not faded there.
-    target = region_mask(boxes, parent.size)
-    inner = target.filter(ImageFilter.BoxBlur(feather)).point(lambda v: 255 if v == 255 else 0)
-    mask = ImageChops.darker(inner.filter(ImageFilter.GaussianBlur(feather / 2.5)), target)
+    # Blend at the border of all regions together, so neighbouring regions join without a line. A region too
+    # small for that width would vanish, so it is added with a narrower blend of its own.
+    feather = round(FEATHER * min(parent.size))
+    mask = soft_edge(region_mask(boxes, parent.size), feather)
+    for x0, y0, x1, y1 in boxes:
+        narrow = min(x1 - x0, y1 - y0) // 4
+        if narrow < feather:
+            mask = ImageChops.lighter(mask, soft_edge(region_mask([(x0, y0, x1, y1)], parent.size), narrow))
     return Image.composite(edited, parent, mask), report
 
 
@@ -195,13 +206,15 @@ def edit_drift(root, attempt, limit):
     """Plan v2 P1 gate for one edit: compare the parent with the result outside the declared target.
 
     After a paste-back the assigned picture cannot differ outside the target, so measure the provider's image.
+    A region moved after the call does not count: the gate uses the one declared before it.
     """
     from .edition import checked_path
-    require(attempt.get("target_regions"), "This edit has no declared target region; drift cannot be measured")
+    regions = attempt.get("earlier_regions", [attempt.get("target_regions")])[0]
+    require(regions, "This edit has no declared target region; drift cannot be measured")
     measured = drift(checked_path(root, attempt["ordered_inputs"][0]),
                      checked_path(root, attempt.get("provider_image")
                                   or {"file": attempt["file"], "sha256": attempt["image_sha256"]}),
-                     attempt["target_regions"])
+                     regions)
     measured["limit"] = limit
     measured["rejected"] = drifted(measured, limit)
     return measured

@@ -268,6 +268,8 @@ def test_a_new_region_repeats_the_paste_back_without_a_call_unless_drift_is_gate
     args.region = ["0.0,0.6,0.5,1.0"]
     with pytest.raises(ProjectError, match="declared before the call"):
         gemini.dispatch(args, provider)
+    # The gate judges the region declared before the call, not the wider one chosen after seeing the result.
+    assert "Drift gate" in quality(root, ident, "pass", ok=False).stderr
 
 
 def image_payload(*images):
