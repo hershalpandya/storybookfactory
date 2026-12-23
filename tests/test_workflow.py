@@ -36,6 +36,8 @@ def test_export_preserves_product_guides_and_refuses_overwrite(tmp_path):
         ("skills/storybook-image/SKILL.md", ".agents/skills/storybook-image/SKILL.md"),
         ("agent-instructions/codex.md", "agent-instructions/codex.md"),
         ("docs/EDITIONS.md", "docs/EDITIONS.md"),
+        ("LICENSE", "LICENSE"),
+        ("THIRD-PARTY-NOTICES.md", "THIRD-PARTY-NOTICES.md"),
     ):
         assert (target / relative).read_bytes() == (REPOSITORY / source).read_bytes()
     assert {path.name for path in (target / "skills").iterdir()} == {"create-storybook", "storybook-image", "orchestrate"}

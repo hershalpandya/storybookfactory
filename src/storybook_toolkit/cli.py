@@ -35,7 +35,8 @@ def export_workflow(args):
     guides = [checkout / "docs" / name for name in WORKFLOW_DOCS]
     skills = [checkout / ".agents/skills" / name for name in EXPORTED_SKILLS]
     instructions = checkout / "agent-instructions"
-    if not (all(path.is_file() for path in guides) and
+    notices = [checkout / name for name in ("LICENSE", "THIRD-PARTY-NOTICES.md")]
+    if not (all(path.is_file() for path in guides + notices) and
             all((path / "SKILL.md").is_file() for path in skills) and instructions.is_dir()):
         raise ProjectError("Workflow files unavailable; run from a Storybook Factory checkout")
 
@@ -46,6 +47,8 @@ def export_workflow(args):
     (target / "docs").mkdir()
     for guide in guides:
         shutil.copyfile(guide, target / "docs" / guide.name)
+    for notice in notices:
+        shutil.copyfile(notice, target / notice.name)
     print(f"Exported workflow to {target}; start with skills/create-storybook/SKILL.md")
 
 
