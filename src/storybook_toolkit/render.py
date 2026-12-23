@@ -82,7 +82,7 @@ def _lines(text, font, width, marks=(), *, keep_french_punctuation=False):
     return result
 
 
-def _line_image(text, marks, start, end, font, mark_grey=145):
+def _line_image(text, marks, start, end, font, mark_grey=145, first_turn=0):
     line = text[start:end]
     bbox = font.getbbox(line, anchor='ls')
     pad = 25
@@ -94,27 +94,35 @@ def _line_image(text, marks, start, end, font, mark_grey=145):
     # Colours alternate through the whole block, so rank before picking out this line's syllables.
     # They go on first: silent grey and liaison arcs stay on top.
     syllables = sorted((m for m in marks if m['kind'] == 'syllable'), key=lambda m: m['start'])
+
+    def edges(a, b):
+        # Cursive strokes overhang their advance width: into half of a neighbouring space, or a line end.
+        left, right = (origin[0] + font.getlength(text[start:i]) for i in (a, b))
+        if not syllables:
+            return left, right
+        if a == start:
+            left = 0
+        elif text[a-1].isspace():
+            left = (left + origin[0] + font.getlength(text[start:a-1])) / 2
+        if b == end:
+            right = img.width
+        elif text[b].isspace():
+            right = (right + origin[0] + font.getlength(text[start:b+1])) / 2
+        return left, right
+
     for turn, colour in enumerate(SYLLABLE_COLOURS):
-        spans = [(m['start'], m['end']) for m in syllables[turn::2] if m['start'] >= start and m['end'] <= end]
+        spans = [(m['start'], m['end']) for m in syllables[(turn + first_turn) % 2::2] if m['start'] >= start and m['end'] <= end]
         if not spans:
             continue
         mask = Image.new('L', img.size)
         for a, b in spans:
-            # Cursive strokes overhang their advance width: into half of a neighbouring space, or a line end.
-            left, right = (origin[0] + font.getlength(text[start:i]) for i in (a, b))
-            if a == start:
-                left = 0
-            elif text[a-1].isspace():
-                left = (left + origin[0] + font.getlength(text[start:a-1])) / 2
-            if b == end:
-                right = img.width
-            elif text[b].isspace():
-                right = (right + origin[0] + font.getlength(text[start:b+1])) / 2
+            left, right = edges(a, b)
             ImageDraw.Draw(mask).rectangle((left, 0, right - 1, img.height), fill=255)
         layer = Image.new('RGBA', img.size, (255,255,255,0))
         ImageDraw.Draw(layer).text(origin, line, font=font, anchor='ls', fill=(*colour,255))
         img.paste(layer, (0,0), mask)
-    for mark in marks:
+    # Arcs go last, or the grey of a following silent h would cover them.
+    for mark in sorted(marks, key=lambda m: m['kind'] == 'liaison'):
         a, b = mark['start'], mark['end']
         if a < end and b > end:
             raise ProjectError('Text overflow: a reviewed annotation crosses a line')
@@ -122,8 +130,8 @@ def _line_image(text, marks, start, end, font, mark_grey=145):
             raise ProjectError('Text overflow: a reviewed liaison crosses a line; adjust page text or width')
         if a >= start and b <= end:
             left = origin[0] + font.getlength(text[start:a])
-            right = origin[0] + font.getlength(text[start:b])
             if mark['kind'] == 'silent':
+                left, right = edges(a, b)
                 mask = Image.new('L', img.size)
                 ImageDraw.Draw(mask).rectangle((left, 0, right, img.height), fill=255)
                 img.paste(grey, (0,0), mask)
@@ -207,12 +215,13 @@ def typeset(pages, font_path, *, size=TEXT_SIZE, line_pt=LINE_PT, keep_french_pu
     font = _font(font_path, size)
     result = []
     for page_id, blocks in pages:
-        lines, spans = [], []
+        lines, spans, turn = [], [], 0
         for text, marks in blocks:
             block = _lines(text, font, TEXT_WIDTH_PT, marks, keep_french_punctuation=keep_french_punctuation)
             spans.append(block)
-            lines.extend(tuple(_line_image(text, marks, a, b, font, grey) for grey in (READING_GREY, SAFE_GREY))
+            lines.extend(tuple(_line_image(text, marks, a, b, font, grey, turn) for grey in (READING_GREY, SAFE_GREY))
                          if a != b else None for a, b in block)
+            turn += sum(mark['kind'] == 'syllable' for mark in marks)
             lines.append(None)
         if lines:
             lines.pop()

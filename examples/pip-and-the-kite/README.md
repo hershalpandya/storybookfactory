@@ -61,7 +61,7 @@ positions in each camera view before reviewing the scene for dispatch.
 
 ## CP version
 
-`book-cp.txt` retells the story in four short pages for a child who is just starting to read. It marks written syllables, silent letters and one liaison; [French CP](../../docs/LANGUAGE-MODULES.md#french-cp) explains the marks. With the same `P` and `E` as above:
+`book-cp.txt` retells the story in four short pages for a child who is just starting to read. It marks written syllables, silent letters and liaisons; [French CP](../../docs/LANGUAGE-MODULES.md#french-cp) explains the marks. With the same `P` and `E` as above:
 
 ```sh
 uv run --locked storybook book-text "$E/book-cp.txt" "$P/inputs/drafts/cp" --language fr-CP

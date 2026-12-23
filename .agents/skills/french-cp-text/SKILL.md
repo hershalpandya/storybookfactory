@@ -36,8 +36,8 @@ With no answer, use the defaults and say so at the stop.
 | Silent e after a consonant | Its own syllable with that consonant | `lu\|n(e)`, `rou\|g(e)` |
 | Silent e after a vowel | Stays with the vowel | `a\|mi(e)` |
 | Doubled consonant | Split between the two | `bel\|l(e)`, `pom\|m(e)`, `fi\|cel\|l(e)`, `bal\|lon` |
-| Consonant followed by l or r | The pair stays together | `ta\|bl(e)`, `li\|vr(e)`, `a\|prè(s)` |
-| Other consonant pairs | Split between them | `par\|ti`, `por\|t(e)` |
+| b, c, d, f, g, k, p, t or v followed by l or r | The pair stays together | `ta\|bl(e)`, `li\|vr(e)`, `a\|prè(s)` |
+| Other consonant pairs | Split between them | `par\|ti`, `por\|t(e)`, `par\|l(er)` |
 | Letters that make one sound | Never split (_ch_, _ph_, _gn_, _qu_, _ou_, _on_, _an_, _oi_, _eau_) | `va\|ch(e)`, `mou\|ton`, `ba\|teau` |
 | Two vowels sounded separately | Split (hiatus) | `po\|è\|t(e)`, `Lé\|o` |
 | Elision | The elided letter stays with the syllable it joins | `l’a\|mi`, `l’é\|co\|l(e)`, `jus\|qu’au` |

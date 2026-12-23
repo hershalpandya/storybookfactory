@@ -14,7 +14,7 @@ MODULES = {
     "fr-CP": {
         "name": "French CP", "status": "supported with human review",
         "annotation_kinds": ["silent", "liaison", "syllable"],
-        "text_size": 22, "line_pt": 40,
+        "typesetting": {"text_size": 22, "line_pt": 40, "keep_french_punctuation": True},
         "reading_level": "CP, for a child who is just starting to read: one idea in a sentence, at most 8 words a sentence, 3 sentences and 20 words a page, in the present tense, with short everyday words.",
         "adaptation": "Preserve story events, order, voice, names and unresolved source uncertainties while shortening; spread a long event over more pages. Review with a French reader.",
         "typography": "Marelle 2 at 22 pt with 40 pt lines. Print in colour: blue and red syllables can look alike in greyscale. Check a print proof.",
@@ -41,8 +41,16 @@ def get_module(identifier):
         raise ValueError(f"Unknown language module {identifier!r}; support is not implemented") from exc
 
 
-def mark_error(text, marks, kinds):
-    """Return why reading marks do not fit the text, or None. Offsets are code points and ``end`` is exclusive."""
+def typesetting(language):
+    """The type settings a language sets for its readers; empty when it uses the book's defaults."""
+    return dict(MODULES.get(language, {}).get("typesetting", {}))
+
+
+def mark_error(text, marks, kinds, *, spaced=True):
+    """Return why reading marks do not fit the text, or None. Offsets are code points and ``end`` is exclusive.
+
+    ``spaced`` requires whitespace between a liaison and its target; without it, _vas-y_ is also allowed.
+    """
     syllables = []
     for mark in marks:
         if not isinstance(mark, dict) or mark.get("kind") not in kinds:
@@ -53,9 +61,9 @@ def mark_error(text, marks, kinds):
             return "Annotation span and text must match the passage"
         if mark["kind"] == "liaison":
             target = mark.get("target")
-            if type(target) is not int or not end <= target < len(text) or not text[end:target].isspace() \
-                    or not text[target].isalpha():
-                return "Liaison target must point to the next word after whitespace"
+            if type(target) is not int or not end <= target < len(text) or not text[target].isalpha() \
+                    or spaced and not text[end:target].isspace():
+                return "Liaison target must point to the next word" + (" after whitespace" if spaced else "")
         elif mark["kind"] == "syllable":
             if not all(c.isalpha() or c == "’" for c in text[start:end]) or text[start:end] == "’":
                 return f"Syllable {text[start:end]!r} must be letters of one word"

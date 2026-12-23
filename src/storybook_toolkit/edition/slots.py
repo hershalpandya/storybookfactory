@@ -117,7 +117,7 @@ def validate_marks(text, marks, language=None):
     require(isinstance(marks, list), "Annotations must be an array")
     # Editions in a language without listed kinds keep the two marks every edition has accepted.
     kinds = MODULES.get(language, {}).get("annotation_kinds") or ("silent", "liaison")
-    error = mark_error(text, marks, kinds)
+    error = mark_error(text, marks, kinds, spaced=False)
     require(not error, error)
 
 

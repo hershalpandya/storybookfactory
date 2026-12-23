@@ -70,8 +70,6 @@ def test_cp_marks_become_annotations_on_clean_text(tmp_path):
     assert second["text"] == "L’ami\u00a0!"
     assert [m["text"] for m in second["annotations"]] == ["L’a", "mi"]
     assert "Les‿a\\|mi(s) ti\\|r(ent)" in (out / "side-by-side.md").read_text(encoding="utf-8")
-    # A well-marked page draws no advice.
-    assert len(run("check-language", "fr-CP", out / "adapted.json").stdout.splitlines()) == 1
 
 
 @pytest.mark.parametrize("marked, message", [

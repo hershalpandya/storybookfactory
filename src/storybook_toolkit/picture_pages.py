@@ -14,7 +14,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from . import render
-from .languages import MODULES, mark_error
+from .languages import MODULES, mark_error, typesetting
 from .private import outside_git
 from .store import ProjectError, emit, load, project_file, require
 
@@ -78,8 +78,11 @@ def load_plan(path):
         for page, text in zip(pages, texts):
             page.setdefault("text", text.get("text"))
             # The file's marks count offsets in the file's wording, so other wording does not get them.
-            if page["text"] == text.get("text") and "annotations" in text:
-                page.setdefault("annotations", text["annotations"])
+            if text.get("annotations") and "annotations" not in page:
+                if page["text"] == text.get("text"):
+                    page["annotations"] = text["annotations"]
+                else:
+                    page["marks_ignored"] = True
     require(isinstance(plan.get("language", ""), str), "language must be text")
     module = MODULES.get(plan.get("language"))
     for number, page in enumerate(pages, 1):
@@ -201,9 +204,9 @@ def compose(plan, root, font_path):
         if plan.get(key):
             center(cover, plan[key], y, size, font_path)
     sheets, overlaps = [cover], []
-    module = MODULES.get(plan.get("language"), {})
-    default_size = module.get("text_size", TEXT_SIZE)
-    spacing = module["line_pt"] / default_size if "text_size" in module else LINE_SPACING
+    settings = typesetting(plan.get("language"))
+    default_size = settings.get("text_size", TEXT_SIZE)
+    spacing = settings["line_pt"] / default_size if settings else LINE_SPACING
     for number, page in enumerate(plan["pages"], 1):
         sheet = Image.new("RGB", SIZE, "white")
         place(sheet, root, page["art"], page["art_box"], repairs=page.get("heal", ()), fades=page.get("fade"))
@@ -276,6 +279,9 @@ def picture_book(args):
     title = " : ".join(plan[key] for key in ("series", "title") if plan.get(key))
     modes = args.mode or MODES
     report = {"output": str(output), "pages": len(sheets), "text_over_drawing": overlaps, "approvals": "not checked"}
+    ignored = [number for number, page in enumerate(plan["pages"], 1) if page.get("marks_ignored")]
+    if ignored:
+        report["marks_ignored"] = ignored
     if "reading" in modes:
         write_reading(output / "reading.pdf", sheets, title)
     if "print-and-sew" in modes:

@@ -196,6 +196,7 @@ def test_picture_book_colours_the_syllables_of_its_text_file(tmp_path):
     plan["pages"][0]["text"] = "Pip rit."
     loaded = picture_pages.load_plan(write(path, plan))
     assert coloured(picture_pages.compose(loaded, tmp_path, render.FONT)[0][1]) == [False, False]
+    assert json.loads(run("picture-book", path, tmp_path / "out", "--mode", "reading").stdout)["marks_ignored"] == [1]
 
 
 @pytest.mark.parametrize("language, marks, message", [

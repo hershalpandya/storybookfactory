@@ -163,6 +163,7 @@ def cp_draft(tmp_path, marked):
     ("« Viens ! » dit Pip. Il court. Il rit.", None),
     ("Pip court. Il rit. « Non ! » Il part.", "4 sentences"),
     ("Pip a un sac, un pot, un bol\nPip a un sac, un pot, un bol\nPip a un sac, un pot, un bol", "24 words"),
+    ("Pip rit. – Viens. – Non. – Si.", "4 sentences"),
     ("Pip voit l’é|lé|phant.", "ph sounds like f"),
     ("Le cray|on.", "y between vowels"),
     ("La lo|co|mo|ti|v(e).", "locomotive: 5 syllables"),

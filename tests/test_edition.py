@@ -142,6 +142,8 @@ def test_cp_edition_sets_larger_type_and_takes_syllables(delivery, tmp_path, mon
 
     syllable = {"kind": "syllable", "start": 0, "end": 2, "text": "Ma"}
     assert "not supported" in retext("Marine vole.", [syllable], ok=False, root=ce1).stderr
+    # An edition may link a liaison across a hyphen.
+    retext("Vas-y.", [{"kind": "liaison", "start": 2, "end": 3, "text": "s", "target": 4}], root=ce1)
     # Eight lines fit at CE1 line height and overflow at CP line height.
     retext("Pip.\n" * 8, root=ce1)
     assert "text overflow" in retext("Pip.\n" * 8, ok=False).stderr

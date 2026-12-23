@@ -25,7 +25,7 @@ SPELLINGS = [(re.compile(pattern), message) for pattern, message in (
 )]
 LIAISONS = "‿_"
 # A sentence ends here only if a capital, a line break or the end of the text follows.
-END = re.compile(r"[.!?…]([\s«»—]*)")
+END = re.compile(r"[.!?…]([\s«»—–]*)")
 NOTES = {"syllable": "Syllable marked by hand; check the split of this word.",
          "silent": "Letters marked silent by hand; check them in this sentence.",
          "liaison": "Liaison marked by hand; check that it is pronounced here."}
