@@ -430,9 +430,10 @@ def probe(args):
 
 
 
-# Upper-bound list prices per token (22 Nov 2026): image output ~USD 30/M gives 0.0336 per 1K image;
-# thinking is billed here at the same rate, so the estimate errs high.
-INPUT_USD_PER_TOKEN = 0.5e-6
+# List prices per token for gemini-nano-banana-2.1 (checked 23 Dec 2026). The journal does not split output into
+# image and text, so all of it counts at the image rate and the estimate errs high.
+INPUT_USD_PER_TOKEN = 1.5e-6
+THOUGHT_USD_PER_TOKEN = 7.5e-6
 OUTPUT_USD_PER_TOKEN = 30e-6
 
 
@@ -441,6 +442,7 @@ def cost_estimate(attempt):
     usage = attempt.get("usage") or {}
     if usage.get("total_output_tokens") is not None:
         return (usage.get("total_input_tokens", 0) * INPUT_USD_PER_TOKEN
+                + (usage.get("total_thought_tokens") or 0) * THOUGHT_USD_PER_TOKEN
                 + usage["total_output_tokens"] * OUTPUT_USD_PER_TOKEN)
     if attempt["status"] == "reconciled" and "billed" in (attempt.get("reconciliation") or ""):
         return OUTPUT_USD[attempt.get("image_size", "2K")] + 0.04

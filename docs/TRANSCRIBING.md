@@ -24,4 +24,4 @@ The key is read as described in [Providers](PROVIDERS.md).
 9. **One run at a time.** The command holds the directory's write lock for the whole run.
 10. **Costs.** `estimated_usd` is halved when Flex served the call. The budget check reserves the Standard price.
 
-Then write the clean English story as described in [Project format](PROJECT-FORMAT.md): full sentences in the narrator's voice, without the asides, with every uncertainty recorded. Keep recordings, transcripts, `hearings.json` and `attempts.json` in the ignored `projects/` directory.
+Then write the clean English story as described in [Project format](PROJECT-FORMAT.md): full sentences in the narrator's voice, without the asides, with every uncertainty recorded. Keep recordings, transcripts, `hearings.json` and `attempts.json` in the book's private directory.

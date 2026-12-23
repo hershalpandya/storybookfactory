@@ -10,7 +10,7 @@ from pathlib import Path
 from support import run
 
 TOP = ["export-workflow", "init", "register", "compare", "review", "languages", "check-language", "approve-adaptation",
-       "check-adaptation", "transcribe", "init-catalogs", "check-catalogs", "profile-brief", "register-reference",
+       "check-adaptation", "transcribe", "book-text", "picture-book", "height-lineup", "set-shots", "init-catalogs", "check-catalogs", "profile-brief", "register-reference",
        "import-catalog-entry", "set-preflight", "review-set", "image-checklist", "review-image", "benchmark-images",
        "benchmark-start", "attempt-start", "attempt-finish", "profile-reject", "benchmark-report", "scene-handoff",
        "register-asset", "check-assets", "layout-preflight", "check-world", "render", "edition", "provider", "private-dir"]

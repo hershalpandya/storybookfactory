@@ -53,6 +53,8 @@ For recurring settings, render and stage each page's camera view locally with `e
 
 Run `uv run --locked storybook edition build PATH/TO/BOOK/book-edition --mode reading` for a preview. The command reports the new output path. Add `--final` after the artwork and layout approvals are current.
 
+To set the text inside finished drawings and get a PDF to print and sew at home, use `storybook picture-book` ([guide](docs/BOOK-RENDERING.md#text-inside-the-picture)).
+
 For a manual workflow, see [source preparation](docs/PROJECT-FORMAT.md), [French CE1 adaptation](docs/LANGUAGE-MODULES.md), [edition planning and commands](docs/EDITIONS.md), and [printing and proofing](docs/BOOK-RENDERING.md). The [provider guide](docs/PROVIDERS.md) covers the Gemini adapter and externally operated tools. Get the story owner's authorization before sharing private material with any provider.
 
 ## Contribute

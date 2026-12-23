@@ -6,6 +6,8 @@ The French CE1 reading aid preserves spelling, greys silent letters in the chose
 
 For French, follow the [French review](FRENCH-REVIEW.md). `storybook check-language fr-CE1 DRAFT` checks punctuation spacing, apostrophes and quotation marks in a draft's `passages` or `pages`, and lists words to review in context.
 
+To correct both languages side by side, keep one text file and split it with `storybook book-text BOOK.txt NEW_DIRECTORY --language fr-CE1`. Each page is `== NUMBER`, the English, a line with `--`, then the adaptation. It writes `english.json`, `adapted.json` (with French apostrophes and no-break spaces set) and `side-by-side.md`. All three are drafts: neither language is marked as reviewed.
+
 ## Agent-assisted workflow
 
 After the English source is human-reviewed, ask an agent to adapt it using the selected module. Preserve events, voice, names and unresolved source uncertainties; review fidelity, natural wording, grammar, reading level and any annotation with a competent human. The agent proposes marks for each occurrence in context; use a human language review to confirm pronunciation. The human explicitly approves the adapted text and reviews every mark before scene planning. Unmarked passages are allowed and do not mean that every possible mark has been checked or that an annotation system has been applied comprehensively. Human approval is recorded, not independently verified or certified.

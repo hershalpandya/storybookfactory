@@ -17,3 +17,31 @@ Marelle 2 is the bundled font for French CE1. Pillow must have libraqm support t
 Edition reading previews compress opaque story illustrations as JPEG at their
 existing pixel dimensions. Final builds and print modes use the original
 artwork encoding path.
+
+## Text inside the picture
+
+`storybook picture-book PLAN.json NEW_OUTPUT_DIRECTORY` sets each page's text in the white paper of a finished drawing, without a box or band. It has no colouring graphics and draws no pronunciation marks. It works without an edition and checks no approvals, so confirm the text, art and layout with the owner yourself. Keep the plan and art in the book's private directory; the output must be a new directory outside Git.
+
+```json
+{
+  "format_version": 1,
+  "series": "Pip", "title": "Le cerf-volant", "dedication": "Pour Nell.", "end_text": "Fin",
+  "text_file": "adapted.json",
+  "cover": {"art": "cover.png", "art_box": [0.28, 0.25, 0.43]},
+  "back": {"art": "kite.png", "art_box": [0.27, 0.36, 0.46]},
+  "pages": [
+    {"art": "p01.png", "art_box": [0, 0.03, 1], "text_box": [0.06, 0.13, 0.31], "size": 17,
+     "heal": [{"box": [0.89, 0.86, 0.94, 0.89], "from": [-0.06, 0]}], "fade": [0.93, 0.99],
+     "extras": [{"art": "kite.png", "art_box": [0.7, 0.02, 0.27]}]}
+  ]
+}
+```
+
+- Every box starts with left, top and width, as fractions of the page. Height follows from the picture or the text. Art paths are relative to the plan and must stay in its directory.
+- Give each page a `text`, or name a `text_file` whose `pages` list has one `text` per page in order.
+- `heal` copies clean paper over a scribble, such as a signature the image model invented: `box` is left, top, right and bottom in the picture, and `from` is how far away the clean paper lies. `fade` dissolves the drawing into white between two places across its width. `extras` adds small drawings.
+- `text_over_drawing` in the report lists each line that touches the drawing. Move the text box, narrow it or lower the size until the list is empty. Ask for the white space when you request the drawing; the image model leaves it only when told where.
+
+It writes `reading.pdf` and `print-and-sew.pdf`; `--mode` selects one and `--page-images` adds a JPEG per page.
+
+**Print and sew.** Every side is A4 landscape. Pages shrink to 90%, which leaves about 22 mm before the page content at the binding edge and 8 mm at the outer edge. Three crosses 12 mm from the binding edge mark the holes. When the number of pages is odd, a blank side goes before the back cover, so that "Fin" is the outside of the last sheet. Print at actual size, both sides, **flip on the short edge**, and check the first sheet: the back must be the right way up when you turn it like a page, and the crosses must meet when you hold it to the light. Then stack the sheets, pierce the crosses and sew.

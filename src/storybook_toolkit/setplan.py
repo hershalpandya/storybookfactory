@@ -19,7 +19,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from .store import require
+from .store import emit, require
 
 W, H, NEAR = 1200, 800, 0.3
 SOLID_KINDS = {"box", "polygon", "sphere"}
@@ -310,3 +310,33 @@ def score(answers, key=None):
             arm["rate"] = round(arm["yes"] / max(1, arm["total"]), 3)
         report["arms"] = arms
     return report
+
+
+def render_shots(args):
+    """Render every camera of one or more set plans and a contact sheet, to judge a set before drawing it."""
+    from .consistency import contact_sheet
+
+    plans = [(path.stem, load_plan(path)) for path in args.plans]
+    require(len({name for name, _ in plans}) == len(plans), "Give each set plan a different file name")
+    require(any(plan.get("shots") for _, plan in plans), "These set plans have no shots to render")
+    require(not args.output.exists(), f"Output directory already exists: {args.output}; choose a new path")
+    args.output.mkdir(parents=True)
+    items, hidden = [], {}
+    for name, plan in plans:
+        for shot_id, shot in plan.get("shots", {}).items():
+            require(shot_id == Path(shot_id).name and shot_id not in ("", ".", ".."), f"Bad shot name: {shot_id}")
+            target = args.output / f"{name}-{shot_id}.png"
+            visible = render(plan, shot, target)
+            items.append((f"{name}: {shot_id}", target))
+            missing = [actor for actor in shot.get("actors", {}) if actor not in visible]
+            if missing:
+                hidden[f"{name}-{shot_id}"] = missing
+    contact_sheet(items, args.output / "contact-sheet.jpg", columns=3)
+    emit({"output": str(args.output), "shots": len(items), "hidden_actors": hidden})
+
+
+def register(subparsers):
+    p = subparsers.add_parser("set-shots", help="Render every camera of set plans, with a contact sheet")
+    p.add_argument("output", type=Path)
+    p.add_argument("plans", type=Path, nargs="+", metavar="plan")
+    p.set_defaults(func=render_shots)

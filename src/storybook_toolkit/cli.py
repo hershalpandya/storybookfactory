@@ -11,8 +11,8 @@ import shutil
 import sys
 
 from . import __version__
-from . import (art_rounds, catalog, edition, generation, legacy, private, provider, sources, transcribe,
-               v2_commands)
+from . import (art_rounds, book_text, catalog, edition, generation, legacy, picture_pages, private, provider, setplan,
+               sources, transcribe, v2_commands)
 # Re-exported for callers of the earlier single-module CLI.
 from .sources import (approve_adaptation, check_adaptation, compare, init, language_info, project,
                       register_transcript as register, review, save, transcript, validate_adaptation)
@@ -68,6 +68,9 @@ def build_parser():
     p.set_defaults(func=export_workflow)
     sources.register(sub)
     transcribe.register(sub)
+    book_text.register(sub)
+    picture_pages.register(sub)
+    setplan.register(sub)
     catalog.register(sub)
     legacy.register(sub)
     # On an edition directory, scene-handoff and image-checklist read the edition instead of a scene plan.

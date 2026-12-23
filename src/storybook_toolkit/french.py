@@ -40,3 +40,9 @@ def findings(text):
         for pattern, message in rules:
             for match in pattern.finditer(text):
                 yield error, match.start() + 1, message.format(found=match.group()) if error else f"{match.group()}: {message}"
+
+
+def fix_spacing(text):
+    """Set the apostrophe and the no-break spaces a typist leaves out. It adds none where no space was typed."""
+    text = re.sub(r" (?=[;:!?»])", NBSP, text.replace("'", "\u2019"))
+    return text.replace("« ", f"«{NBSP}")
