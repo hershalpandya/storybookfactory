@@ -22,6 +22,7 @@ Keep private files outside the repository, in the directory `uv run --locked sto
 | `src/storybook_toolkit/sources.py`, `catalog.py`, `world.py` | Reviewed source, adaptation, shared reference catalogs and continuity |
 | `src/storybook_toolkit/edition/`, `legacy/` | Versioned editions and older scene-plan projects |
 | `src/storybook_toolkit/generation.py`, `journal.py`, `providers/` | Provider policy, attempt records and network adapters |
+| `src/storybook_toolkit/picture_pages.py`, `book_text.py`, `transcribe.py`, `french.py` | Text inside pictures with the print-and-sew file, two-language page text, recordings and French checks |
 | `src/storybook_toolkit/store.py`, `render.py` | Storage, shared typesetting and PDF output |
 | `tests/`, `examples/`, `docs/` | Regression tests, the runnable sample, and reference material |
 

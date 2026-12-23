@@ -66,8 +66,9 @@ def test_gemini_partial_response_yields_interaction_id():
 
 
 def test_gemini_cost_estimate_uses_recorded_tokens():
-    used = {"status": "captured", "usage": {"total_input_tokens": 8000, "total_output_tokens": 2000}}
-    assert abs(gemini.cost_estimate(used) - (0.004 + 0.06)) < 1e-9
+    used = {"status": "captured", "usage": {"total_input_tokens": 8000, "total_output_tokens": 2000,
+                                              "total_thought_tokens": 1000}}
+    assert abs(gemini.cost_estimate(used) - (0.012 + 0.06 + 0.0075)) < 1e-9
     assert gemini.cost_estimate({"status": "failed"}) == 0.0
     lost = {"status": "reconciled", "image_size": "2K", "reconciliation": "treat as delivered and billed"}
     assert gemini.cost_estimate(lost) > 0.05

@@ -210,3 +210,18 @@ def test_manual_reservation_requires_the_staged_asset_not_a_comparison(recurring
     reserved = json.loads(run("edition", "art-start", root, "fixture", slot, write(path, shot)).stdout)
     assert reserved["attempt"] and reserved["inputs"][-1]["sha256"] == reference["sha256"]
     assert {"count-pond", "action"} <= reserved["checks"].keys()
+
+
+def test_set_shots_renders_every_camera_and_names_hidden_actors(tmp_path):
+    plan = {"objects": {"lawn": PLAN["objects"]["lawn"]},
+            "actors": {"pip": PLAN["actors"]["pip"]},
+            "shots": {"near": {"camera": {"pos": [0, 1.7, 0], "yaw": 0}, "actors": {"pip": [0, 6]}},
+                      "away": {"camera": {"pos": [0, 1.7, 0], "yaw": 180}, "actors": {"pip": [0, 6]}}}}
+    source = write(tmp_path / "lawn.json", plan)
+    report = json.loads(run("set-shots", tmp_path / "shots", source).stdout)
+    assert report["shots"] == 2 and report["hidden_actors"] == {"lawn-away": ["pip"]}
+    assert {path.name for path in (tmp_path / "shots").iterdir()} == {
+        "lawn-near.png", "lawn-away.png", "contact-sheet.jpg"}
+    plan["shots"] = {"../out": plan["shots"]["near"]}
+    write(source, plan)
+    assert "Bad shot name" in run("set-shots", tmp_path / "more", source, ok=False).stderr

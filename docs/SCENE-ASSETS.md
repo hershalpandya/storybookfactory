@@ -235,3 +235,10 @@ Format-1 and format-2 projects can still use their existing workflows. New proje
 Format-1 scene plans name entities from a series manifest, which the toolkit does not ship: put it in the project as `series-manifest.json` or point `STORYBOOK_SERIES_MANIFEST` at it. The manifest lists `entities` (with `reference_ids`) and `references` (with `path` and `use`). Reference PNGs resolve against `STORYBOOK_REFERENCE_DIR` (an absolute directory) or the manifest's `local_reference_root.relative_to_manifest`. Keep the manifest and its PNGs in the private project.
 
 Before treating a book as final, have a human approve the page sequence, source and language fidelity, art and continuity, layout and physical print and sewn proof.
+
+## Local reference sheets
+
+These commands run offline and make no provider call.
+
+- `storybook height-lineup OUTPUT.png --figure child.png 1.17 --figure parent.png 1.70` stands character pictures side by side at their real heights in metres. Each picture needs one figure on a plain background. Attach the result when relative height matters: image models follow a picture of the heights better than numbers in the text.
+- `storybook set-shots NEW_DIRECTORY hall.json garden.json` renders every camera in the given set plans, adds a contact sheet, and names actors that a camera does not show.

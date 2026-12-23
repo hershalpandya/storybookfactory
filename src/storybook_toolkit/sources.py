@@ -9,7 +9,7 @@ from shlex import quote
 import sys
 from tempfile import TemporaryDirectory
 
-from . import private
+from . import french, private
 from .languages import MODULES, get_module
 from .store import ProjectError, atomic_writer, load, project_file, require, write_json
 
@@ -199,6 +199,33 @@ def language_info(args):
         print(json.dumps(get_module(args.language), ensure_ascii=False, indent=2))
 
 
+TEXT_CHECKS = {"fr-CE1": french.findings}
+
+
+def check_language(args):
+    """Report typography errors and words to review in a draft's story text."""
+    get_module(args.language)
+    check = TEXT_CHECKS.get(args.language)
+    if check is None:
+        raise ProjectError(f"No text checks are implemented for {args.language}")
+    try:
+        draft = json.loads(args.draft.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ProjectError(f"Cannot read {args.draft}: {exc}") from exc
+    passages = (draft.get("passages") or draft.get("pages")) if isinstance(draft, dict) else None
+    if not isinstance(passages, list) or not passages or any(
+            not isinstance(p, dict) or not isinstance(p.get("text"), str) for p in passages):
+        raise ProjectError("The draft needs a passages or pages array with text")
+    errors = 0
+    for number, passage in enumerate(passages, 1):
+        for error, column, message in check(passage["text"]):
+            errors += error
+            print(f"{number}:{column}: {'error' if error else 'review'}: {message}")
+    if errors:
+        raise ProjectError(f"{errors} typography error(s) to correct")
+    print("Typography is clean. Grammar, meaning and pronunciation still need a competent reader.")
+
+
 def approve_adaptation(args):
     root = args.project
     data = project(root)
@@ -319,6 +346,10 @@ def register(subparsers):
     p = subparsers.add_parser("languages", help="List modules or show language guidance")
     p.add_argument("language", nargs="?")
     p.set_defaults(func=language_info)
+    p = subparsers.add_parser("check-language", help="Check a draft's typography and list words to review")
+    p.add_argument("language")
+    p.add_argument("draft", type=Path)
+    p.set_defaults(func=check_language)
     p = subparsers.add_parser("approve-adaptation", help="Save a human-approved adapted story")
     p.add_argument("project", type=Path)
     p.add_argument("story", type=Path)
