@@ -8,7 +8,7 @@ from support import run
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 FIRST_PARTY = ("create-storybook", "french-cp-text", "storybook-image", "journaling", "orchestrate", "pickup-issue", "consistency-auditor",
-               "self-improve")
+               "harden", "human-replacement")
 
 
 def broken_links(document):

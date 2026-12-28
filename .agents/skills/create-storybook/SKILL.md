@@ -6,7 +6,7 @@ description: Use when creating, resuming or revising an illustrated storybook wi
 <!-- Author: Hershal Pandya — https://www.linkedin.com/in/hershalpandya/ -->
 # Create a storybook
 
-Read [Orchestrate](../orchestrate/SKILL.md) first. It covers the kickoff, worktree, delegation, cost log and cleanup. This skill adds the story work and its stops.
+Read [Orchestrate](../orchestrate/SKILL.md) first. It covers the kickoff, worktree, delegation, cost log and cleanup. This skill adds the story work and its stops, and works without a repository settings file: the rules below stand in for it.
 
 The order keeps the cost down: words are settled before pictures, and a few pictures before the rest. Paid work starts only from something the owner has approved.
 
@@ -25,7 +25,7 @@ The order keeps the cost down: words are settled before pictures, and a few pict
 
 - **People decide at the stops.** An agent review never counts as the person's answer. An agent never sets a human review field, or signs with a person's name, on its own judgment. Two more decisions always belong to the owner: raising a budget, and resuming after a failed or paused provider call, except for an agent recovery already authorized under `docs/EDITIONS.md`.
 - **Report only what happened.** Claim a review, audio check, image call or physical proof only when it took place.
-- **Story material stays private.** Keep all of it, with agent notes in `reports/`, in `WORKSPACE`: the absolute path of the book's directory, `books/YYYY-MM-short-name/` in the directory `storybook private-dir` prints. Use the month the book began and a short name in lower-case words joined by hyphens. Send it to an outside service only after the owner agrees to that service, and keep subagents within the agent service they already agreed to use.
+- **Story material stays private.** Keep all of it, with agent notes in `reports/`, in `WORKSPACE`: the absolute path of the book's directory, `books/YYYY-MM-short-name/` in the directory `storybook private-dir` prints. Use the month the book began and a short name in lower-case words joined by hyphens. That directory sits outside the repository, so commits and worktree cleanup never reach it. Give subagents absolute paths there. If a sandbox blocks writing to it, ask the user once, at Go, to give the session access. Send story material to an outside service only after the owner agrees to that service, and keep subagents within the agent service they already agreed to use.
 - **One writer.** You run every command that changes the source project, catalogs, edition or journal. The one exception is the subagent making an image call, which records its own attempt while you leave the project alone. Other subagents write drafts and findings to separate files.
 - **Keep the book journal.** Follow [Journaling](../journaling/SKILL.md) from kickoff to finish. After each image call, owner correction or snag, write its line before you go on.
 - **Language.** Use English for the conversation, instructions and image requests.
@@ -122,11 +122,11 @@ Read `docs/BOOK-RENDERING.md` and `docs/BOOK-STANDARD.md`.
 
 Follow the finish phase in [Orchestrate](../orchestrate/SKILL.md#4-finish), with these additions:
 
-- **Cost.** Take image figures from `edition gemini-report` or `edition art-status`, and transcription from its saved output. Add calls per accepted picture.
+- **Cost.** Take provider costs from the journals: image figures from `edition gemini-report` or `edition art-status`, and transcription from its saved output. Add calls per accepted picture.
 - **Book journal.** Write the summary in [Journaling](../journaling/SKILL.md#at-the-end-of-the-book) and show the owner what it suggests improving.
 - **Issue.** The book is never committed, so close the issue by hand once the owner proof is recorded. Leave it open while the owner still wants the physical proof tracked.
 - **Toolkit fixes.** If the run changed code, docs or skills, take those through a separate issue and PR (pickup-issue in a checkout) with synthetic examples.
-- **Private files.** Keep all of `WORKSPACE`: recordings, transcripts, reviews, catalogs, journals, failed attempts, art, revisions and outputs. None of it is in Git, so this may be the only copy. Check that nothing of the book is in the worktree, then remind the owner to back up the folder.
+- **Private files.** Keep all of `WORKSPACE`: recordings, transcripts, reviews, catalogs, journals, failed attempts, art, revisions and outputs. None of it is in Git, so this may be the only copy. Check that nothing of the book is in the worktree, then remind the owner to back up the folder. In the private directory, delete only the `trials/` this run made.
 
 ## Resume or revise
 

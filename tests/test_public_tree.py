@@ -18,7 +18,11 @@ from storybook_toolkit.private import private_dir
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"uv.lock", "src/storybook_toolkit/fonts/Marelle2-Regular.ttf", "src/storybook_toolkit/fonts/LICENSE"}
 PRIVATE_DIRS = ("projects/", "reports/", "local-references/")
-GENERIC = [r"/users/[a-z]", r"/home/[a-z]", r"[a-z0-9._%+-]+@(?!anthropic\.com)[a-z0-9-]+\.[a-z]{2,}"]
+# Placeholders in the vendored security-audit fixtures name nobody: the user "x", and logins at code hosts or reserved domains.
+PLACEHOLDER_DOMAINS = (r"(?:github\.com|registry\.npmjs\.org|pypi\.org|index\.crates\.io|example\.com|example\.invalid)"
+                       r"(?![\w.-])")
+GENERIC = [r"/users/(?!x\b)[a-z]", r"/home/[a-z]",
+           rf"[a-z0-9._%+-]+@(?!anthropic\.com|{PLACEHOLDER_DOMAINS})[a-z0-9-]+\.[a-z]{{2,}}"]
 
 
 def fold(text):
@@ -103,3 +107,15 @@ def test_privacy_scan_sees_index_when_worktree_differs(tmp_path, monkeypatch):
     note.write_text(address, encoding="utf-8")
     with pytest.raises(AssertionError, match=r"note\.md \(working tree\)"):
         check_public_tree(tmp_path)
+
+
+@pytest.mark.parametrize("text, private", [
+    ("/Users/" + "x/.npmrc", False),
+    ("/Users/" + "xavier/story", True),
+    ("git" + "@" + "github.com:owner/repo", False),
+    ("t" + "@" + "example.com", False),
+    ("parent" + "@" + "example.com.fr", True),
+    ("parent" + "@" + "mail.fr", True),
+])
+def test_placeholders_pass_and_real_paths_and_addresses_do_not(text, private):
+    assert any(re.search(pattern, fold(text)) for pattern in GENERIC) is private

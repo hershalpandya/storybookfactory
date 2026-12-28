@@ -1,0 +1,5 @@
+interface:
+  display_name: "Human Replacement"
+  short_description: "Autonomously drive remaining PLAN.md slices end-to-end via orchestrator subagents"
+policy:
+  allow_implicit_invocation: false
