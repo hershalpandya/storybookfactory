@@ -97,16 +97,16 @@
       "sourceType": "github"
     },
     "harden": {
-      "commit": "fb15a0c59bf60b9343b383bb35c0f95d242d5040",
-      "computedHash": "68a7310839257755a3eed3bf16ca511111282344ffec82712c1379875a1460ff",
+      "commit": "9f322ca72e116bfe159ed12a6840fc7872132278",
+      "computedHash": "95151c889154304bff08b757520848cb9d7a00853612939c7223a9d3d25b2313",
       "installMode": "copy",
       "skillPath": "skills/harden/SKILL.md",
       "source": "hershalpandya/skills",
       "sourceType": "github"
     },
     "human-replacement": {
-      "commit": "fb15a0c59bf60b9343b383bb35c0f95d242d5040",
-      "computedHash": "af2c8eba59339f50b0b424e987c0453f641889b5f263599d542c3bf4c27da449",
+      "commit": "9f322ca72e116bfe159ed12a6840fc7872132278",
+      "computedHash": "cb5bccac04c597cccd4affd9ac9729c548995741a0b430e8083facfa3ed82850",
       "installMode": "copy",
       "skillPath": "skills/human-replacement/SKILL.md",
       "source": "hershalpandya/skills",
@@ -145,8 +145,8 @@
       "sourceType": "github"
     },
     "orchestrate": {
-      "commit": "fb15a0c59bf60b9343b383bb35c0f95d242d5040",
-      "computedHash": "ba5aadd37ec18ad0483033ef9b65c6ff4454576856d1cd15e9ce4042e1860981",
+      "commit": "9f322ca72e116bfe159ed12a6840fc7872132278",
+      "computedHash": "cba0a130021d3ef5e5d492d9fb4207330df596c312cfc6ee4350c182141a7a1d",
       "installMode": "copy",
       "skillPath": "skills/orchestrate/SKILL.md",
       "source": "hershalpandya/skills",
@@ -161,8 +161,8 @@
       "sourceType": "github"
     },
     "pickup-issue": {
-      "commit": "fb15a0c59bf60b9343b383bb35c0f95d242d5040",
-      "computedHash": "71667c7a805f3437cee534358c04c4980e26ec2d6be64153efad06e0c6175e1f",
+      "commit": "9f322ca72e116bfe159ed12a6840fc7872132278",
+      "computedHash": "d3ba567157643c61aee96b65e37e4a490de43548bd0a0e088415e598e6e015a4",
       "installMode": "copy",
       "skillPath": "skills/pickup-issue/SKILL.md",
       "source": "hershalpandya/skills",

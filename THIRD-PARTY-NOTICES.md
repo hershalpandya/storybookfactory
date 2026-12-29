@@ -6,9 +6,9 @@ Marelle 2 Regular (`src/storybook_toolkit/fonts/Marelle2-Regular.ttf`) is copyri
 
 The skills listed in `skills-lock.json`, under `.agents/skills/`, are copies from `hershalpandya/skills`. These parts of them are third-party and keep their MIT License, which is in each skill's directory. They are repository maintenance skills.
 
-- `security-audit`, copyright Cloudflare, Inc., https://github.com/cloudflare/security-audit-skill, unmodified.
-- `harden/test-audit.md`, adapted from the `test-audit` skill, copyright OpenClaw Foundation, https://github.com/openclaw/openclaw. The license is in `harden/LICENSE-openclaw`.
-- Every other skill with a `LICENSE` file, copyright Matt Pocock, https://github.com/mattpocock/skills, unmodified.
+- `security-audit`, copyright Cloudflare, Inc., https://github.com/cloudflare/security-audit-skill, unmodified, at commit `ff8913ca900023b4b50b7d0db54fb9c321d7d29f`.
+- `harden/test-audit.md`, adapted from the `test-audit` skill, copyright OpenClaw Foundation, https://github.com/openclaw/openclaw, last compared at commit `2c02f45278be9921fa69f04e3e793952977fed0e`. The license is in `harden/LICENSE-openclaw`.
+- Every other skill with a `LICENSE` file, copyright Matt Pocock, https://github.com/mattpocock/skills, unmodified, at commit `558baad362af1352fb24c7998d758ba15ed8d581`.
 
 ## Dependency license review
 

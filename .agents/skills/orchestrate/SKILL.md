@@ -12,7 +12,7 @@ Several skills share these phases. The **calling skill** supplies the work itsel
 
 What differs between repositories is in `docs/agents/delivery.md`: check commands, who may approve, stops, spending, private material, labels, the cost log and cleanup. Read it with the agent instructions. [delivery-template.md](delivery-template.md) explains each setting.
 
-When the file or a setting is missing, take the strict reading and say so in the kickoff: a person approves, every paid or external call is a stop, and only this run's own files are cleaned up.
+Where a skill and the settings differ, follow the stricter one. When the file or a setting is missing, take the strict reading and say so in the kickoff: a person approves, every paid or external call is a stop, and only this run's own files are cleaned up.
 
 ## 1. Kickoff
 

@@ -14,7 +14,7 @@ An independent agent review may approve toolkit code, tests and docs. A person m
 
 ## Stops
 
-- Weakening or removing a human review gate, a privacy check or a budget limit, unless the issue scope the user approved says so.
+- Weakening or removing a human review gate, a privacy check or a budget limit, unless the user asked for that in their own words.
 - Sending story material anywhere.
 
 ## Paid calls

@@ -30,7 +30,7 @@ Spawn one fresh subagent per row, in parallel. Give each the scope, its own ID p
 
 | ID | Review | Follow |
 |----|--------|--------|
-| A | Architecture | [improve-codebase-architecture](../improve-codebase-architecture/SKILL.md), as far as the candidate list: skip its grilling |
+| A | Architecture | [improve-codebase-architecture](../improve-codebase-architecture/SKILL.md), as far as the candidate list: explore yourself instead of spawning an agent, and skip its grilling |
 | S | Security | [security-audit](../security-audit/SKILL.md). A git range is a diff review; the whole repo is a focused review, unless the user approved the cost of a full audit |
 | T | Tests | [test-audit.md](test-audit.md) |
 | C | Standards | the Standards axis of [code-review](../code-review/SKILL.md) |
@@ -64,7 +64,7 @@ Add a test for every safety check that a mutation survived. A test that asserts 
 
 ## 5. Plan and docs
 
-Update the docs so that they describe the code as it now is. Put every **planned** and **owner** finding in `docs/PLAN.md`, as a slice (in the order it must happen, in the [plan format](../human-replacement/plan-format.md)) or a known gap. In a repo without a plan file, open an issue for each instead. Record a hard-to-reverse change in an ADR.
+Update the docs so that they describe the code as it now is. Put every **planned** and **owner** finding in `docs/PLAN.md`, as a slice (in the order it must happen, in the [plan format](../human-replacement/plan-format.md)) or a known gap. In a repo without a plan file, open an issue for each instead. In a public repo, plan files and issues are public too, so keep an unfixed vulnerability out of both and follow `SECURITY.md`. Record a hard-to-reverse change in an ADR.
 
 *Done when* a reader can tell what is unsafe to do today, and what fixes it.
 

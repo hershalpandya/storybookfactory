@@ -67,7 +67,7 @@ Once every sub-issue of `#<spec>` is closed, spawn a fresh **orchestrator-class*
 
 Answer the **owner** questions on its change list under the proxy decision policy; one that changes a requirement goes to the user. H then lands its PR.
 
-- *Done when:* H's PR is merged, its change list is saved, every finding it did not fix is in `docs/PLAN.md`, and H's worktree is gone. Re-read the plan: slices H added join the queue in their place. If H fails, retry once with a fresh subagent, then halt and report.
+- *Done when:* H's PR is merged, its change list is saved, every finding it did not fix is in `docs/PLAN.md` (an unfixed vulnerability in a public repo goes where `SECURITY.md` says), and H's worktree is gone. Re-read the plan: slices H added join the queue in their place. If H fails, retry once with a fresh subagent, then halt and report.
 
 ### Close the slice
 
@@ -93,6 +93,7 @@ When at least one slice remains in the queue, compact the top-level orchestrator
   - credentials, OAuth setup, physical devices or live accounts;
   - a paid call beyond a budget the user has already approved;
   - an approval the settings reserve for a person, or a change that weakens one;
+  - weakening or removing a review gate, a privacy check, a safety check or a budget limit, even when a spec or ticket says so;
   - sending private material anywhere;
   - a release or a `v*` tag;
   - an irreversible change of scope or product that the docs do not settle;

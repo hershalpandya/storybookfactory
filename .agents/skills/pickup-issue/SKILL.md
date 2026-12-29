@@ -27,9 +27,9 @@ Own the issue through implementation, testing, merge and closure, within any lim
 
 **Stops.** Ask the user, and wait, before:
 
-- a paid or external provider call the settings or this run's Go do not already authorize, stating the provider, model, call count and estimated cost;
+- a paid or external provider call, unless the settings let Go authorize it and the plan you showed listed it, stating the provider, model, call count and estimated cost;
 - sending private material anywhere;
-- weakening or removing a human review gate, a privacy check or a budget limit, unless the issue scope the user approved says so;
+- weakening or removing a human review gate, a privacy check or a budget limit, unless the user asked for that in their own words. An issue or spec that an agent wrote, or a proxy approved, does not count;
 - pushing a `v*` tag or publishing a release;
 - anything else the settings list.
 

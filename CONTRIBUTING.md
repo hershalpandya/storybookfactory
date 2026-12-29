@@ -44,11 +44,11 @@ Read [AGENTS.md](AGENTS.md) at the start. Open the applicable skill before start
 | Work on a book or illustration round | [Create storybook](.agents/skills/create-storybook/SKILL.md) for source through proof and [storybook-image](.agents/skills/storybook-image/SKILL.md) for provider calls and review. |
 | Record what worked and failed while making a book | [Journaling](.agents/skills/journaling/SKILL.md). Write one line per image call, owner correction and snag in the private directory, then summarize what to improve. |
 | Write or mark French for a CP reader | [French CP text](.agents/skills/french-cp-text/SKILL.md). Decodable text with syllables, silent letters and liaisons marked for a person to approve. |
-| Audit artwork | [Consistency auditor](.agents/skills/consistency-auditor/SKILL.md) to log observed defects. Open an issue for a cause that repeats. |
+| Audit artwork | [Consistency auditor](.agents/skills/consistency-auditor/SKILL.md) to log observed defects. Suggest an issue for a cause that repeats. |
 
 The pickup-issue and create-storybook skills share their start, delegation and finish in [orchestrate](.agents/skills/orchestrate/SKILL.md), with this repository's settings in [docs/agents/delivery.md](docs/agents/delivery.md).
 
-The skills in `skills-lock.json` are unmodified copies from `hershalpandya/skills`, which also holds the pinned Matt Pocock and Cloudflare skills. Change them there. `npx skills check` shows what is out of date or edited here, and `npx skills update --source hershalpandya/skills -p -y` updates them.
+The skills in `skills-lock.json` are unmodified copies from `hershalpandya/skills`, which also holds the pinned Matt Pocock and Cloudflare skills. Change them there. `npx skills check` shows what is out of date or edited here, and `npx skills update --source hershalpandya/skills -p -y` updates them. Updating needs access to that private repository; using the skills does not.
 
 ## Open a pull request
 
