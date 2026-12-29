@@ -109,4 +109,4 @@ Then decide what to improve. One book is a small sample, so treat fewer than 10 
 | The same `missed_by` twice | That check |
 | Edits nearly always `yes` with no blocking defect | Nothing. Leave edits alone |
 
-Give the owner the summary and your proposals, in order of calls saved. After their yes, open an issue for each accepted toolkit change, with figures and a synthetic example such as Pip and the Kite. Keep story details, names, pictures and quotes in the private files. In a checkout, copy each recurring cause to `reports/learnings/ERRORS.md` in the private directory, where the `self-improve` skill starts.
+Give the owner the summary and your proposals, in order of calls saved. After their yes, open an issue for each accepted toolkit change, with figures and a synthetic example such as Pip and the Kite. Keep story details, names, pictures and quotes in the private files. In a checkout, copy each recurring cause to `reports/learnings/ERRORS.md` in the private directory, and look there for repeats before the next book.

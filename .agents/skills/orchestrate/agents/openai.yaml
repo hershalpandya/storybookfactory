@@ -1,0 +1,5 @@
+interface:
+  display_name: "Orchestrate"
+  short_description: "Shared kickoff, delegation and cleanup rules"
+policy:
+  allow_implicit_invocation: false

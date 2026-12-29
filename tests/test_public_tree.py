@@ -18,7 +18,14 @@ from storybook_toolkit.private import private_dir
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = {"uv.lock", "src/storybook_toolkit/fonts/Marelle2-Regular.ttf", "src/storybook_toolkit/fonts/LICENSE"}
 PRIVATE_DIRS = ("projects/", "reports/", "local-references/")
+# Placeholders in the vendored security-audit fixtures name nobody: the user "x", and logins at code hosts or reserved domains.
+# They pass in that skill only.
+PLACEHOLDER_DOMAINS = (r"(?:github\.com|registry\.npmjs\.org|pypi\.org|index\.crates\.io|example\.com|example\.invalid)"
+                       r"(?![\w.-])")
+FIXTURES = ".agents/skills/security-audit/"
 GENERIC = [r"/users/[a-z]", r"/home/[a-z]", r"[a-z0-9._%+-]+@(?!anthropic\.com)[a-z0-9-]+\.[a-z]{2,}"]
+FIXTURE_GENERIC = [r"/users/(?!x/)[a-z]", r"/home/[a-z]",
+                   rf"[a-z0-9._%+-]+@(?!anthropic\.com|{PLACEHOLDER_DOMAINS})[a-z0-9-]+\.[a-z]{{2,}}"]
 
 
 def fold(text):
@@ -67,14 +74,16 @@ def check_public_tree(root):
     private_paths = sorted({name for name, _, _ in tracked if name.startswith(PRIVATE_DIRS)})
     assert not private_paths, "Private directories contain tracked files:\n" + "\n".join(private_paths)
 
-    patterns = [re.compile(p) for p in GENERIC + private_patterns()]
+    private = private_patterns()
+    patterns = [re.compile(p) for p in GENERIC + private]
+    fixture_patterns = [re.compile(p) for p in FIXTURE_GENERIC + private]
     found = []
     for name, location, content in public_files(root, tracked):
         try:
             text = fold(content.decode("utf-8"))
         except UnicodeDecodeError:
             continue
-        for pattern in patterns:
+        for pattern in fixture_patterns if name.startswith(FIXTURES) else patterns:
             match = pattern.search(text)
             if match:
                 found.append(f"{name} ({location}): {match.group(0)!r}")
@@ -103,3 +112,17 @@ def test_privacy_scan_sees_index_when_worktree_differs(tmp_path, monkeypatch):
     note.write_text(address, encoding="utf-8")
     with pytest.raises(AssertionError, match=r"note\.md \(working tree\)"):
         check_public_tree(tmp_path)
+
+
+@pytest.mark.parametrize("text, private", [
+    ("/Users/" + "x/.npmrc", False),
+    ("/Users/" + "xavier/story", True),
+    ("/Users/" + "x-smith/story", True),
+    ("git" + "@" + "github.com:owner/repo", False),
+    ("t" + "@" + "example.com", False),
+    ("parent" + "@" + "example.com.fr", True),
+    ("parent" + "@" + "mail.fr", True),
+])
+def test_placeholders_pass_only_in_the_fixtures(text, private):
+    assert any(re.search(pattern, fold(text)) for pattern in FIXTURE_GENERIC) is private
+    assert any(re.search(pattern, fold(text)) for pattern in GENERIC)
